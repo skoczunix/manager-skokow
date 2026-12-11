@@ -189,10 +189,16 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
 .editable-title:hover { border-bottom-color: #ffd700; }
 .editable-title[contenteditable="true"] { outline: none; border-bottom: 2px solid #ffd700; }
 
-/* Score sub-inputs */
-.score-group { display: flex; flex-direction: column; gap: 2px; }
-.score-sub { font-size: 0.7rem; color: #888; display: flex; align-items: center; gap: 2px; }
-.score-sub span { min-width: 22px; text-align: right; }
+/* KO pair badge */
+.ko-badge { display:inline-block; background:#fff3e0; border:1px solid #ff9800; border-radius:4px; padding:2px 6px; font-size:0.75rem; color:#cc5500; }
+.ko-bye-badge { background:#e8f5e9; border-color:#4caf50; color:#2e7d32; }
+
+/* Team card */
+.team-card { background:white; border-radius:10px; border:2px solid #003366; padding:15px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+
+/* overflow fix for wide tables */
+#results-table-wrapper { overflow-x: auto; }
+
 </style>
 </head>
 <body>
@@ -281,41 +287,38 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
         <div class="admin-only hidden card" style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; background:#fff9e6; border:1px solid orange;">
             <div>Limit Q: <input type="number" id="q-limit-input" value="30" style="width:60px;" oninput="updateQLimit(this.value)"></div>
             <div id="global-checkboxes"></div>
+            <!-- KO settings -->
+            <div id="ko-settings-panel" class="hidden" style="display:flex;gap:10px;align-items:center;border-left:2px solid #ff9800;padding-left:10px;">
+                <span style="font-weight:bold;color:#cc5500;">🥊 KO</span>
+                <label>Kwalifikacje: 
+                    <select id="ko-kwali-select" class="search-input" style="width:auto;" onchange="db.ref('kalendarze/'+activeSeasonId+'/'+activeCompId).update({koKwaliId:this.value})"></select>
+                </label>
+                <label>Awans do finału: 
+                    <input type="number" id="ko-advance-input" value="30" style="width:55px;" oninput="db.ref('kalendarze/'+activeSeasonId+'/'+activeCompId).update({koAdvance:parseInt(this.value)})">
+                </label>
+                <button class="btn" style="background:#cc5500;color:white;margin:0;padding:6px 12px;" onclick="buildKOPairs()">🔄 Ustaw pary KO</button>
+            </div>
         </div>
-        <!-- Sort by standing button - admin only -->
+        <!-- Sort / add buttons -->
         <div class="admin-only hidden" style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
             <button id="add-result-btn" class="btn btn-add" onclick="addResultRow()" style="margin-bottom:0;">+ Skoczek</button>
+            <div id="team-add-btn-wrap" class="hidden">
+                <button class="btn btn-add" onclick="addTeamRow()" style="margin-bottom:0; background:#6a1b9a;">+ Drużyna</button>
+            </div>
             <div style="display:flex; gap:8px; align-items:center; background:#e8f4fd; padding:8px 12px; border-radius:8px; border:1px solid #2196f3;">
-                <span style="font-size:0.85rem; font-weight:bold; color:#003366;">🔀 Sortuj wg klasyfikacji:</span>
+                <span style="font-size:0.85rem; font-weight:bold; color:#003366;">🔀 Sortuj wg:</span>
                 <select id="sort-standing-select" class="search-input" style="width:auto; min-width:150px; margin:0;"></select>
                 <button class="btn" style="background:#2196f3; color:white; margin:0; padding:6px 14px;" onclick="sortResultsByStanding()">Segreguj</button>
             </div>
         </div>
-        <table>
-            <thead>
-                <tr>
-                    <th class="col-order admin-only hidden">↕</th>
-                    <th class="col-rank">Poz.</th>
-                    <th class="col-name">Zawodnik</th>
-                    <th class="col-score">S1</th>
-                    <th class="col-score" style="font-size:0.7rem; background:#1a4a7a;">Styl S1</th>
-                    <th class="col-score" style="font-size:0.7rem; background:#1a4a7a;">Belka S1</th>
-                    <th class="s2-col col-score">S2</th>
-                    <th class="s2-col col-score" style="font-size:0.7rem; background:#1a4a7a;">Styl S2</th>
-                    <th class="s2-col col-score" style="font-size:0.7rem; background:#1a4a7a;">Belka S2</th>
-                    <th class="msl-extra hidden col-score">S3</th>
-                    <th class="msl-extra hidden col-score" style="font-size:0.7rem; background:#1a4a7a;">Styl S3</th>
-                    <th class="msl-extra hidden col-score" style="font-size:0.7rem; background:#1a4a7a;">Belka S3</th>
-                    <th class="msl-extra hidden col-score">S4</th>
-                    <th class="msl-extra hidden col-score" style="font-size:0.7rem; background:#1a4a7a;">Styl S4</th>
-                    <th class="msl-extra hidden col-score" style="font-size:0.7rem; background:#1a4a7a;">Belka S4</th>
-                    <th class="col-score">Strata</th>
-                    <th class="col-total">Nota</th>
-                    <th class="admin-only hidden col-action">X</th>
-                </tr>
-            </thead>
-            <tbody id="results-body"></tbody>
-        </table>
+        <!-- Dynamic results table - rendered by JS based on type -->
+        <div id="results-table-wrapper"></div>
+        <!-- KO Lucky Losers section -->
+        <div id="ko-lucky-losers-section" class="hidden" style="margin-top:30px;">
+            <h3 style="color:#cc5500; border-bottom:2px solid #cc5500; padding-bottom:5px;">🎖️ TOP Lucky Losers</h3>
+            <table><thead><tr><th>Poz.</th><th>Zawodnik</th><th>Nota (przegrana para)</th><th>Status</th></tr></thead>
+            <tbody id="ko-lucky-body"></tbody></table>
+        </div>
     </div>
 
     <!-- PROFILE PAGE -->
@@ -708,7 +711,7 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
                             }
                         });
 
-                        if(comp.type==='kwali'||comp.type==='trening'||comp.type==='duety') return;
+                        if(comp.type==='kwali'||comp.type==='trening'||comp.type==='duety'||comp.type==='druzyny') return;
                         if(!isMain) return;
 
                         const e = `${comp.date}: <b>${r.rank}.</b> (${comp.loc})`;
@@ -845,11 +848,19 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
 
     function addResultRow() {
         const key = db.ref('wyniki/'+activeCompId).push().key;
-        // Get current max order
         db.ref('wyniki/'+activeCompId).once('value', s => {
             const existing = Object.values(s.val()||{});
             const maxOrder = existing.reduce((m,r) => Math.max(m, r.startOrder||0), 0);
             db.ref('wyniki/'+activeCompId+'/'+key).set({id:key, name:"Wybierz...", s1:'-', s2:'-', s3:'-', s4:'-', style1:0, style2:0, style3:0, style4:0, gate1:0, gate2:0, gate3:0, gate4:0, total:0, startOrder:maxOrder+1});
+        });
+    }
+
+    function addTeamRow() {
+        const key = db.ref('wyniki/'+activeCompId).push().key;
+        db.ref('wyniki/'+activeCompId).once('value', s => {
+            const existing = Object.values(s.val()||{});
+            const maxOrder = existing.reduce((m,r) => Math.max(m, r.startOrder||0), 0);
+            db.ref('wyniki/'+activeCompId+'/'+key).set({id:key, teamName:"Drużyna", name:"", name2:"", name3:"", name4:"", s1:'-', s2:'-', s1_2:'-', s2_2:'-', s1_3:'-', s2_3:'-', s1_4:'-', s2_4:'-', style1:0, style2:0, gate1:0, gate2:0, total:0, startOrder:maxOrder+1});
         });
     }
 
@@ -860,23 +871,30 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
         db.ref(`wyniki/${activeCompId}/${rid}`).once('value', s => {
             let d = s.val(); if(!d) return;
             let sum = 0;
-            const isDuet = (activeType === 'duety');
-            if(isDuet) {
+            if(activeType==='druzyny') {
+                ['s1','s2','s1_2','s2_2','s1_3','s2_3','s1_4','s2_4'].forEach(f => {
+                    if(d[f]!=='-' && d[f]!==undefined) sum+=parseFloat(d[f]||0);
+                });
+                // Per-jumper style+gate
+                ['style1_j1','gate1_j1','style2_j1','gate2_j1',
+                 'style1_j2','gate1_j2','style2_j2','gate2_j2',
+                 'style1_j3','gate1_j3','style2_j3','gate2_j3',
+                 'style1_j4','gate1_j4','style2_j4','gate2_j4'].forEach(f => sum+=parseFloat(d[f]||0));
+            } else if(activeType==='duety') {
                 ['s1','s1_b','s2','s2_b','s3','s3_b'].forEach(f => {
                     if(d[f]!=='-' && d[f]!==undefined) sum+=parseFloat(d[f]||0);
                 });
-                // Style and gate for duets
-                ['style1','style2','style3','style4','gate1','gate2','gate3','gate4'].forEach(f => {
-                    sum += parseFloat(d[f]||0);
-                });
+                ['style1','style1_b','gate1','gate1_b','style2','style2_b','gate2','gate2_b','style3','style3_b','gate3','gate3_b'].forEach(f => sum+=parseFloat(d[f]||0));
             } else {
-                ['s1','s2','s3','s4'].forEach(f => {
-                    if(d[f]!=='-' && d[f]!==undefined) sum+=parseFloat(d[f]||0);
-                });
-                // Add style points and gate points for all series
-                ['style1','style2','style3','style4','gate1','gate2','gate3','gate4'].forEach(f => {
-                    sum+=parseFloat(d[f]||0);
-                });
+                // MSL gets s1-s4, rest get s1-s2 (or s1 only for kwali)
+                const distFields = activeType==='msl' ? ['s1','s2','s3','s4'] : (activeType==='kwali'||activeType==='trening') ? ['s1'] : ['s1','s2'];
+                distFields.forEach(f => { if(d[f]!=='-' && d[f]!==undefined) sum+=parseFloat(d[f]||0); });
+                const sgFields = activeType==='msl'
+                    ? ['style1','gate1','style2','gate2','style3','gate3','style4','gate4']
+                    : (activeType==='kwali'||activeType==='trening')
+                        ? ['style1','gate1']
+                        : ['style1','gate1','style2','gate2'];
+                sgFields.forEach(f => sum+=parseFloat(d[f]||0));
             }
             db.ref(`wyniki/${activeCompId}/${rid}`).update({total:sum}, callback);
         });
@@ -887,17 +905,11 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
         let val = v.trim()==='-'?'-':parseFloat(v.replace(',','.'))||0;
         db.ref(`wyniki/${activeCompId}/${rid}`).update({[f]:val}).then(()=>calcTotal(rid));
     }
-
-    function calcResDuet(rid, f, v) {
-        if(!isAdmin) return;
-        let val = v.trim()==='-'?'-':parseFloat(v.replace(',','.'))||0;
-        db.ref(`wyniki/${activeCompId}/${rid}`).update({[f]:val}).then(()=>calcTotal(rid));
-    }
+    function calcResDuet(rid, f, v) { calcRes(rid, f, v); }
 
     function updateStyleGate(rid, f, v) {
         if(!isAdmin) return;
-        const val = parseFloat(v)||0;
-        db.ref(`wyniki/${activeCompId}/${rid}`).update({[f]:val}).then(()=>calcTotal(rid));
+        db.ref(`wyniki/${activeCompId}/${rid}`).update({[f]:parseFloat(v)||0}).then(()=>calcTotal(rid));
     }
 
     function liveToBeat(rid, field, leader) {
@@ -907,14 +919,8 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
             let sumaPrzed = 0;
             const order = ['s1','s1_b','s2','s2_b','s3','s3_b','s4'];
             for(let f of order) { if(f===field) break; sumaPrzed+=parseFloat(d[f]||0); }
-            // Also subtract style and gate already earned
-            ['style1','gate1','style2','gate2','style3','gate3','style4','gate4'].forEach(f => {
-                const serNum = f.slice(-1);
-                const curSer = field.replace('s','').replace('_b','');
-                if(parseInt(serNum) < parseInt(curSer)) sumaPrzed+=parseFloat(d[f]||0);
-            });
             const needed = (leader - sumaPrzed).toFixed(1);
-            let jumperName = (field.endsWith('_b')) ? (d.name2||"Skoczek B") : (d.name||"Skoczek A");
+            let jumperName = (field.endsWith('_b')) ? (d.name2||"Skoczek B") : (d.name||"Zawodnik");
             db.ref('status/liveToBeat').set(`Aby prowadzić: ${needed} m (Skacze: ${jumperName})`);
         });
     }
@@ -923,92 +929,520 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
     function toggleStatList(id) { const el=document.getElementById(id); el.style.display=(el.style.display==='block')?'none':'block'; }
 
     // ============================================================
-    // RENDER RESULTS VIEW
+    // RENDER RESULTS VIEW - DISPATCHER
     // ============================================================
+    let _compListener = null, _resListener = null;
+
     function refreshResultsView() {
+        // Show/hide team add button
+        document.getElementById('team-add-btn-wrap').classList.toggle('hidden', activeType!=='druzyny');
+        document.getElementById('add-result-btn').classList.toggle('hidden', activeType==='druzyny');
+
+        // KO panel
+        const koPanel = document.getElementById('ko-settings-panel');
+
         db.ref(`kalendarze/${activeSeasonId}/${activeCompId}`).on('value', compSnap => {
             const compData = compSnap.val()||{};
             const qL = compData.qLimit||30;
+            const isKO = !!compData.isKO;
+
+            // Show/hide KO panel
+            if(isAdmin && isKO) {
+                koPanel.classList.remove('hidden');
+                koPanel.style.display='flex';
+                // Populate kwali select
+                db.ref(`kalendarze/${activeSeasonId}`).once('value', cs => {
+                    const kList = document.getElementById('ko-kwali-select');
+                    kList.innerHTML='<option value="">-- wybierz --</option>';
+                    Object.values(cs.val()||{}).forEach(c => {
+                        if(c.type==='kwali'||c.type==='trening') kList.innerHTML+=`<option value="${c.id}" ${compData.koKwaliId===c.id?'selected':''}>${c.date} ${c.loc}</option>`;
+                    });
+                });
+                document.getElementById('ko-advance-input').value = compData.koAdvance||30;
+                document.getElementById('ko-lucky-losers-section').classList.remove('hidden');
+            } else {
+                koPanel.classList.add('hidden');
+                document.getElementById('ko-lucky-losers-section').classList.add('hidden');
+            }
 
             db.ref('wyniki/'+activeCompId).on('value', s => {
                 const rawData = Object.values(s.val()||{}).filter(x=>x&&x.id);
-                // Sort by startOrder for display
                 rawData.sort((a,b)=>(a.startOrder||0)-(b.startOrder||0));
-                const ranked = getRanks([...rawData]);
-                // Re-sort by startOrder after getRanks copies
-                ranked.sort((a,b)=>(a.startOrder||0)-(b.startOrder||0));
-                const leaderScore = [...ranked].sort((a,b)=>(parseFloat(b.total)||0)-(parseFloat(a.total)||0))[0];
-                const leaderTotal = leaderScore ? (parseFloat(leaderScore.total)||0) : 0;
+                const wrapper = document.getElementById('results-table-wrapper');
 
-                const b = document.getElementById('results-body'); b.innerHTML='';
-
-                // Column visibility
-                document.querySelectorAll('.s3-col').forEach(el=>(activeType==='msl'||activeType==='duety')?el.classList.remove('hidden'):el.classList.add('hidden'));
-                document.querySelectorAll('.s4-col').forEach(el=>(activeType==='msl')?el.classList.remove('hidden'):el.classList.add('hidden'));
-                document.querySelectorAll('.s2-col').forEach(el=>(activeType==='kwali'||activeType==='trening')?el.classList.add('hidden'):el.classList.remove('hidden'));
-
-                ranked.forEach(r => {
-                    const currentTotal = parseFloat(r.total)||0;
-                    const strata = r.rank===1 ? "---" : (currentTotal-leaderTotal).toFixed(1);
-
-                    let nameCell = "";
-                    if(activeType==='duety') {
-                        nameCell = isAdmin
-                            ? `<div style="display:flex;flex-direction:column;gap:4px;">
-                                 <input type="text" class="search-input" value="${r.name||''}" placeholder="Skoczek 1" oninput="filterLocalList(this,'l1-${r.id}')" onfocus="document.getElementById('l1-${r.id}').style.display='block'">
-                                 <div id="l1-${r.id}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="confirmJumper('${r.id}','${sk.name}')">${sk.name}</div>`).join('')}</div>
-                                 <input type="text" class="search-input" value="${r.name2||''}" placeholder="Skoczek 2" oninput="filterLocalList(this,'l2-${r.id}')" onfocus="document.getElementById('l2-${r.id}').style.display='block'">
-                                 <div id="l2-${r.id}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="confirmJumper2('${r.id}','${sk.name}')">${sk.name}</div>`).join('')}</div>
-                               </div>`
-                            : `<b>${r.name}</b><br><b>${r.name2||'---'}</b>`;
-                    } else {
-                        nameCell = isAdmin
-                            ? `<div class="dropdown-wrapper"><input type="text" class="search-input" value="${r.name}" oninput="filterLocalList(this,'list-${r.id}')" onfocus="document.getElementById('list-${r.id}').style.display='block'"><div id="list-${r.id}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="confirmJumper('${r.id}','${sk.name}')">${sk.name}</div>`).join('')}</div></div>`
-                            : `<b>${r.name}</b>`;
-                    }
-
-                    const editAttr = isAdmin ? 'contenteditable="true"' : '';
-
-                    // Helper: render a jump series (distance + style + gate)
-                    const renderSerie = (distF, styleF, gateF, distB, styleB, gateB, extraClass='') => {
-                        if(activeType==='duety') {
-                            return `<td class="${extraClass}">
-                                <div style="font-size:0.7rem;color:#888;">A:</div>
-                                <div ${editAttr} onfocus="liveToBeat('${r.id}','${distF}',${leaderTotal})" onblur="calcResDuet('${r.id}','${distF}',this.innerText)">${r[distF]||'-'}</div>
-                                <div style="font-size:0.7rem;color:#888;border-top:1px solid #eee;margin-top:2px;">B:</div>
-                                <div ${editAttr} onfocus="liveToBeat('${r.id}','${distB}',${leaderTotal})" onblur="calcResDuet('${r.id}','${distB}',this.innerText)">${r[distB]||'-'}</div>
-                            </td>
-                            <td class="${extraClass}" style="background:#f0f4ff;">
-                                <div style="font-size:0.65rem;color:#666;">A: <span ${editAttr} onblur="updateStyleGate('${r.id}','${styleF}',this.innerText)">${r[styleF]||0}</span></div>
-                                <div style="font-size:0.65rem;color:#666;">B: <span ${editAttr} onblur="updateStyleGate('${r.id}','${styleB}',this.innerText)">${r[styleB]||0}</span></div>
-                            </td>
-                            <td class="${extraClass}" style="background:#fff4f0;">
-                                <div style="font-size:0.65rem;color:#666;">A: <span ${editAttr} onblur="updateStyleGate('${r.id}','${gateF}',this.innerText)">${r[gateF]||0}</span></div>
-                                <div style="font-size:0.65rem;color:#666;">B: <span ${editAttr} onblur="updateStyleGate('${r.id}','${gateB}',this.innerText)">${r[gateB]||0}</span></div>
-                            </td>`;
-                        } else {
-                            return `<td class="${extraClass}" ${editAttr} onfocus="liveToBeat('${r.id}','${distF}',${leaderTotal})" onblur="calcRes('${r.id}','${distF}',this.innerText)">${r[distF]||'-'}</td>
-                            <td class="${extraClass}" style="background:#f0f4ff; font-size:0.8rem;" ${editAttr} onblur="updateStyleGate('${r.id}','${styleF}',this.innerText)">${r[styleF]||0}</td>
-                            <td class="${extraClass}" style="background:#fff4f0; font-size:0.8rem;" ${editAttr} onblur="updateStyleGate('${r.id}','${gateF}',this.innerText)">${r[gateF]||0}</td>`;
-                        }
-                    };
-
-                    const orderButtons = isAdmin ? `<td class="admin-only col-order">
-                        <button class="btn-order" onclick="moveResultRow('${r.id}',-1)">▲</button>
-                        <button class="btn-order" onclick="moveResultRow('${r.id}',1)">▼</button>
-                    </td>` : `<td class="admin-only hidden col-order"></td>`;
-
-                    let row = `<tr>${orderButtons}<td>${r.rank}${(r.rank<=qL&&activeType!=='duety')?'<span class="q-badge">[Q]</span>':''}</td><td>${nameCell}</td>`;
-                    row += renderSerie('s1','style1','gate1','s1_b','style1_b','gate1_b');
-                    if(activeType!=='kwali'&&activeType!=='trening') row += renderSerie('s2','style2','gate2','s2_b','style2_b','gate2_b','s2-col');
-                    if(activeType==='msl'||activeType==='duety') row += renderSerie('s3','style3','gate3','s3_b','style3_b','gate3_b','s3-col');
-                    if(activeType==='msl') row += renderSerie('s4','style4','gate4','s4_b','style4_b','gate4_b','s4-col');
-                    row += `<td>${strata}</td><td class="col-total">${currentTotal.toFixed(1)}</td>`;
-                    row += `<td class="admin-only ${isAdmin?'':'hidden'} col-action"><button class="btn btn-del" onclick="db.ref('wyniki/${activeCompId}/${r.id}').remove()">X</button></td></tr>`;
-                    b.innerHTML += row;
-                });
+                if(activeType==='druzyny') {
+                    renderTeamResults(wrapper, rawData, qL);
+                } else if(activeType==='duety') {
+                    renderDuetResults(wrapper, rawData, qL);
+                } else if(activeType==='msl') {
+                    renderMSLResults(wrapper, rawData, qL);
+                } else {
+                    renderStandardResults(wrapper, rawData, qL, isKO, compData);
+                }
             });
         });
+    }
+
+    // ============================================================
+    // STANDARD RESULTS (konkurs, kwali, ms, io, trening)
+    // ============================================================
+    function renderStandardResults(wrapper, rawData, qL, isKO, compData) {
+        // ZAWSZE sortuj wg noty (lider na górze) - strzałki to TYLKO kolejność startowa
+        const ranked = getRanks([...rawData]);
+        ranked.sort((a,b)=>(parseFloat(b.total)||0)-(parseFloat(a.total)||0));
+        const lt = ranked.length>0 ? parseFloat(ranked[0].total)||0 : 0;
+        const hasSer2 = activeType!=='kwali'&&activeType!=='trening';
+        const edit = isAdmin ? 'contenteditable="true"' : '';
+
+        // Build startOrder display map (numer kolejki startowej)
+        const startMap = {};
+        [...rawData].sort((a,b)=>(a.startOrder||0)-(b.startOrder||0)).forEach((r,i)=>startMap[r.id]=i+1);
+
+        let html = `<table><thead><tr>
+            <th class="col-rank">Poz.</th>
+            <th class="col-name">Zawodnik</th>
+            ${isAdmin?'<th style="width:60px;font-size:0.7rem;">Kolej. start.</th>':''}
+            ${isKO?'<th style="width:130px;">Para KO</th>':''}
+            <th class="col-score">S1</th>
+            <th class="col-score" style="background:#1a4a7a;font-size:0.75rem;">Styl<br>S1</th>
+            <th class="col-score" style="background:#1a3a6a;font-size:0.75rem;">Belka<br>S1</th>
+            ${hasSer2?`<th class="col-score">S2</th><th class="col-score" style="background:#1a4a7a;font-size:0.75rem;">Styl<br>S2</th><th class="col-score" style="background:#1a3a6a;font-size:0.75rem;">Belka<br>S2</th>`:''}
+            <th class="col-score">Strata</th>
+            <th class="col-total">NOTA</th>
+            <th style="${isAdmin?'':'display:none'}" class="col-action">X</th>
+        </tr></thead><tbody>`;
+
+        ranked.forEach(r => {
+            const ct = parseFloat(r.total)||0;
+            const strata = r.rank===1?"---":(ct-lt).toFixed(1);
+            const koBadge = isKO ? buildKOBadge(r, compData) : '';
+            let qBadge = isKO ? (r.koQ?'<span class="q-badge">[Q]</span>':'') : (r.rank<=qL?'<span class="q-badge">[Q]</span>':'');
+            const startNum = startMap[r.id]||'';
+            const koRowStyle = isKO ? getKORowStyle(r, compData) : '';
+
+            const nameSel = isAdmin
+                ? `<div class="dropdown-wrapper"><input type="text" class="search-input" value="${r.name||''}" oninput="filterLocalList(this,'rl-${r.id}')" onfocus="document.getElementById('rl-${r.id}').style.display='block'"><div id="rl-${r.id}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="confirmJumper('${r.id}','${sk.name}')">${sk.name}</div>`).join('')}</div></div>`
+                : `<b>${r.name}</b>`;
+
+            const ordCell = isAdmin ? `<td style="text-align:center;">
+                <button class="btn-order" onclick="moveResultRow('${r.id}',-1)">▲</button>
+                <span style="display:block;font-size:0.9rem;font-weight:bold;">${startNum}</span>
+                <button class="btn-order" onclick="moveResultRow('${r.id}',1)">▼</button>
+            </td>` : '';
+
+            html += `<tr style="${koRowStyle}">
+                <td>${r.rank}${qBadge}</td>
+                <td>${nameSel}</td>
+                ${ordCell}
+                ${isKO?`<td style="font-size:0.8rem;">${koBadge}</td>`:''}
+                <td ${edit} onfocus="liveToBeat('${r.id}','s1',${lt})" onblur="calcRes('${r.id}','s1',this.innerText)">${r.s1||'-'}</td>
+                <td style="background:#eef2ff;" ${edit} onblur="updateStyleGate('${r.id}','style1',this.innerText)">${r.style1||0}</td>
+                <td style="background:#fff0ee;" ${edit} onblur="updateStyleGate('${r.id}','gate1',this.innerText)">${r.gate1||0}</td>
+                ${hasSer2?`<td ${edit} onfocus="liveToBeat('${r.id}','s2',${lt})" onblur="calcRes('${r.id}','s2',this.innerText)">${r.s2||'-'}</td><td style="background:#eef2ff;" ${edit} onblur="updateStyleGate('${r.id}','style2',this.innerText)">${r.style2||0}</td><td style="background:#fff0ee;" ${edit} onblur="updateStyleGate('${r.id}','gate2',this.innerText)">${r.gate2||0}</td>`:''}
+                <td style="color:#666;">${strata}</td>
+                <td class="col-total"><b>${ct.toFixed(1)}</b></td>
+                <td style="${isAdmin?'':'display:none'}"><button class="btn btn-del" onclick="db.ref('wyniki/${activeCompId}/${r.id}').remove()">X</button></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        wrapper.innerHTML = html;
+        if(isKO && compData.koPairs) renderKOLuckyLosers(ranked, compData);
+    }
+
+    // ============================================================
+    // MSL RESULTS (s1-s4, each with style+gate) - FULL WIDTH
+    // ============================================================
+    function renderMSLResults(wrapper, rawData, qL) {
+        const ranked = getRanks([...rawData]);
+        // ZAWSZE sortuj wg noty - lider na górze
+        ranked.sort((a,b)=>(parseFloat(b.total)||0)-(parseFloat(a.total)||0));
+        const leaderTotal = ranked.length>0 ? parseFloat(ranked[0].total)||0 : 0;
+        const edit = isAdmin ? 'contenteditable="true"' : '';
+        const startMap = {};
+        [...rawData].sort((a,b)=>(a.startOrder||0)-(b.startOrder||0)).forEach((r,i)=>startMap[r.id]=i+1);
+
+        // Series config: s1-s4 each has dist+style+gate
+        const series = [
+            {dist:'s1', style:'style1', gate:'gate1', label:'S1'},
+            {dist:'s2', style:'style2', gate:'gate2', label:'S2'},
+            {dist:'s3', style:'style3', gate:'gate3', label:'S3'},
+            {dist:'s4', style:'style4', gate:'gate4', label:'S4'},
+        ];
+
+        let thRow = `<th class="col-rank">Poz.</th><th class="col-name">Zawodnik</th>${isAdmin?'<th style="width:60px;font-size:0.7rem;">Kolej.</th>':''}`;
+        series.forEach(sr => {
+            thRow += `<th class="col-score" style="background:#003366;">${sr.label}</th>
+                      <th class="col-score" style="background:#1a4a7a;font-size:0.75rem;">Styl<br>${sr.label}</th>
+                      <th class="col-score" style="background:#1a3a6a;font-size:0.75rem;">Belka<br>${sr.label}</th>`;
+        });
+        thRow += `<th class="col-score">Strata</th><th class="col-total">NOTA</th><th style="${isAdmin?'':'display:none'}" class="col-action">X</th>`;
+
+        let html = `<div style="overflow-x:auto;"><table style="table-layout:auto;min-width:900px;"><thead><tr>${thRow}</tr></thead><tbody>`;
+
+        ranked.forEach(r => {
+            const ct = parseFloat(r.total)||0;
+            const strata = r.rank===1?"---":(ct-leaderTotal).toFixed(1);
+            const qBadge = r.rank<=qL ? '<span class="q-badge">[Q]</span>' : '';
+            const startNum = startMap[r.id]||'';
+            const nameSel = isAdmin
+                ? `<div class="dropdown-wrapper" style="min-width:120px;"><input type="text" class="search-input" value="${r.name||''}" oninput="filterLocalList(this,'rl-${r.id}')" onfocus="document.getElementById('rl-${r.id}').style.display='block'"><div id="rl-${r.id}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="confirmJumper('${r.id}','${sk.name}')">${sk.name}</div>`).join('')}</div></div>`
+                : `<b>${r.name}</b>`;
+            const ordCell = isAdmin ? `<td style="text-align:center;"><button class="btn-order" onclick="moveResultRow('${r.id}',-1)">▲</button><span style="display:block;font-size:0.9rem;font-weight:bold;">${startNum}</span><button class="btn-order" onclick="moveResultRow('${r.id}',1)">▼</button></td>` : '';
+
+            let tds = '';
+            series.forEach(sr => {
+                tds += `<td ${edit} onfocus="liveToBeat('${r.id}','${sr.dist}',${leaderTotal})" onblur="calcRes('${r.id}','${sr.dist}',this.innerText)">${r[sr.dist]||'-'}</td>
+                        <td style="background:#eef2ff;" ${edit} onblur="updateStyleGate('${r.id}','${sr.style}',this.innerText)">${r[sr.style]||0}</td>
+                        <td style="background:#fff0ee;" ${edit} onblur="updateStyleGate('${r.id}','${sr.gate}',this.innerText)">${r[sr.gate]||0}</td>`;
+            });
+
+            html += `<tr>${ordCell}<td>${r.rank}${qBadge}</td><td>${nameSel}</td>${tds}<td style="color:#666;">${strata}</td><td class="col-total"><b>${ct.toFixed(1)}</b></td><td style="${isAdmin?'':'display:none'}"><button class="btn btn-del" onclick="db.ref('wyniki/${activeCompId}/${r.id}').remove()">X</button></td></tr>`;
+        });
+        html += '</tbody></table></div>';
+        wrapper.innerHTML = html;
+    }
+
+    // ============================================================
+    // DUET RESULTS - full rows per skoczek per seria
+    // ============================================================
+    // ============================================================
+    // DUET RESULTS - format kart (jak drużyny), styl+belka per skoczek
+    // ============================================================
+    function renderDuetResults(wrapper, rawData, qL) {
+        const ranked = getRanks([...rawData]);
+        ranked.sort((a,b)=>(parseFloat(b.total)||0)-(parseFloat(a.total)||0));
+        const leaderTotal = ranked.length>0 ? parseFloat(ranked[0].total)||0 : 0;
+        const edit = isAdmin ? 'contenteditable="true"' : '';
+        const startMap = {};
+        [...rawData].sort((a,b)=>(a.startOrder||0)-(b.startOrder||0)).forEach((r,i)=>startMap[r.id]=i+1);
+
+        const series = [
+            {label:'S1', dA:'s1',  sA:'style1',  gA:'gate1',  dB:'s1_b',  sB:'style1_b',  gB:'gate1_b'},
+            {label:'S2', dA:'s2',  sA:'style2',  gA:'gate2',  dB:'s2_b',  sB:'style2_b',  gB:'gate2_b'},
+            {label:'S3', dA:'s3',  sA:'style3',  gA:'gate3',  dB:'s3_b',  sB:'style3_b',  gB:'gate3_b'},
+        ];
+
+        let html = '';
+        ranked.forEach(r => {
+            const ct = parseFloat(r.total)||0;
+            const strata = r.rank===1?"---":(ct-leaderTotal).toFixed(1);
+            const startNum = startMap[r.id]||'';
+            const ordBtns = isAdmin ? `<div style="display:flex;align-items:center;gap:3px;"><button class="btn-order" onclick="moveResultRow('${r.id}',-1)">▲</button><span style="font-size:0.85rem;font-weight:bold;padding:0 4px;">${startNum}</span><button class="btn-order" onclick="moveResultRow('${r.id}',1)">▼</button></div>` : '';
+            const delBtn = isAdmin ? `<button class="btn btn-del" onclick="db.ref('wyniki/${activeCompId}/${r.id}').remove()">X</button>` : '';
+
+            const nameA = isAdmin
+                ? `<div class="dropdown-wrapper"><input type="text" class="search-input" style="font-size:0.85rem;padding:4px;" value="${r.name||''}" placeholder="Skoczek A" oninput="filterLocalList(this,'da-${r.id}')" onfocus="document.getElementById('da-${r.id}').style.display='block'"><div id="da-${r.id}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="confirmJumper('${r.id}','${sk.name}')">${sk.name}</div>`).join('')}</div></div>`
+                : `<b>${r.name||'—'}</b>`;
+            const nameB = isAdmin
+                ? `<div class="dropdown-wrapper"><input type="text" class="search-input" style="font-size:0.85rem;padding:4px;" value="${r.name2||''}" placeholder="Skoczek B" oninput="filterLocalList(this,'db-${r.id}')" onfocus="document.getElementById('db-${r.id}').style.display='block'"><div id="db-${r.id}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="confirmJumper2('${r.id}','${sk.name}')">${sk.name}</div>`).join('')}</div></div>`
+                : `<b>${r.name2||'—'}</b>`;
+
+            // Build header row
+            let serHdr = `<th style="border:none;background:#e8f0ff;font-size:0.8rem;text-align:left;padding:4px 8px;min-width:130px;">Zawodnik</th>`;
+            series.forEach(sr => {
+                serHdr += `<th style="border:none;background:#e8f0ff;font-size:0.8rem;">${sr.label} (m)</th>
+                           <th style="border:none;background:#dce8ff;font-size:0.75rem;">Styl</th>
+                           <th style="border:none;background:#d8e4ff;font-size:0.75rem;">Belka</th>`;
+            });
+            serHdr += `<th style="border:none;background:#e8f0ff;font-size:0.8rem;">Suma</th>`;
+
+            // Row A
+            let rowA = `<td style="border:1px solid #eee;text-align:left;padding:4px 8px;background:#f0fff4;">${nameA}</td>`;
+            let sumA = 0;
+            series.forEach(sr => {
+                const v = parseFloat(r[sr.dA]); if(!isNaN(v)) sumA+=v;
+                sumA += (parseFloat(r[sr.sA])||0) + (parseFloat(r[sr.gA])||0);
+                rowA += `<td style="border:1px solid #eee;" ${edit} onblur="calcRes('${r.id}','${sr.dA}',this.innerText)">${r[sr.dA]||'-'}</td>
+                          <td style="border:1px solid #eee;background:#eef2ff;" ${edit} onblur="updateStyleGate('${r.id}','${sr.sA}',this.innerText)">${r[sr.sA]||0}</td>
+                          <td style="border:1px solid #eee;background:#fff0ee;" ${edit} onblur="updateStyleGate('${r.id}','${sr.gA}',this.innerText)">${r[sr.gA]||0}</td>`;
+            });
+            rowA += `<td style="border:1px solid #eee;font-weight:bold;">${sumA.toFixed(1)}</td>`;
+
+            // Row B
+            let rowB = `<td style="border:1px solid #eee;text-align:left;padding:4px 8px;background:#fff9f0;">${nameB}</td>`;
+            let sumB = 0;
+            series.forEach(sr => {
+                const v = parseFloat(r[sr.dB]); if(!isNaN(v)) sumB+=v;
+                sumB += (parseFloat(r[sr.sB])||0) + (parseFloat(r[sr.gB])||0);
+                rowB += `<td style="border:1px solid #eee;" ${edit} onblur="calcRes('${r.id}','${sr.dB}',this.innerText)">${r[sr.dB]||'-'}</td>
+                          <td style="border:1px solid #eee;background:#eef2ff;" ${edit} onblur="updateStyleGate('${r.id}','${sr.sB}',this.innerText)">${r[sr.sB]||0}</td>
+                          <td style="border:1px solid #eee;background:#fff0ee;" ${edit} onblur="updateStyleGate('${r.id}','${sr.gB}',this.innerText)">${r[sr.gB]||0}</td>`;
+            });
+            rowB += `<td style="border:1px solid #eee;font-weight:bold;">${sumB.toFixed(1)}</td>`;
+
+            html += `<div style="background:white;border-radius:10px;border:2px solid #003366;padding:12px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,0.07);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="background:#003366;color:white;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:bold;">${r.rank}</div>
+                        ${isAdmin?ordBtns:''}
+                    </div>
+                    <div style="text-align:right;display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:1.5rem;font-weight:bold;color:#003366;">${ct.toFixed(1)}</span>
+                        <span style="font-size:0.85rem;color:#888;">${strata}</span>
+                        ${delBtn}
+                    </div>
+                </div>
+                <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;table-layout:auto;">
+                    <thead><tr>${serHdr}</tr></thead>
+                    <tbody><tr>${rowA}</tr><tr>${rowB}</tr></tbody>
+                </table>
+                </div>
+            </div>`;
+        });
+        wrapper.innerHTML = `<div>${html}</div>`;
+    }
+
+    // ============================================================
+    // TEAM RESULTS (druzyny) - 4 skoczków, 2 serie, styl+belka per skoczek
+    // ============================================================
+    function renderTeamResults(wrapper, rawData, qL) {
+        const ranked = getRanks([...rawData]);
+        // ZAWSZE sortuj wg noty - lider na górze
+        ranked.sort((a,b)=>(parseFloat(b.total)||0)-(parseFloat(a.total)||0));
+        const leaderTotal = ranked.length>0 ? parseFloat(ranked[0].total)||0 : 0;
+        const edit = isAdmin ? 'contenteditable="true"' : '';
+        const startMap = {};
+        [...rawData].sort((a,b)=>(a.startOrder||0)-(b.startOrder||0)).forEach((r,i)=>startMap[r.id]=i+1);
+
+        // 4 skoczków, każdy ma s1, style1_jX, gate1_jX, s2, style2_jX, gate2_jX
+        const jumpers = [
+            {n:'name',  s1:'s1',   sg1:'style1_j1', gb1:'gate1_j1', s2:'s2',   sg2:'style2_j1', gb2:'gate2_j1'},
+            {n:'name2', s1:'s1_2', sg1:'style1_j2', gb1:'gate1_j2', s2:'s2_2', sg2:'style2_j2', gb2:'gate2_j2'},
+            {n:'name3', s1:'s1_3', sg1:'style1_j3', gb1:'gate1_j3', s2:'s2_3', sg2:'style2_j3', gb2:'gate2_j3'},
+            {n:'name4', s1:'s1_4', sg1:'style1_j4', gb1:'gate1_j4', s2:'s2_4', sg2:'style2_j4', gb2:'gate2_j4'},
+        ];
+
+        let html = '';
+        ranked.forEach((r) => {
+            const ct = parseFloat(r.total)||0;
+            const strata = r.rank===1?"---":(ct-leaderTotal).toFixed(1);
+            const qBadge = r.rank<=qL ? '<span class="q-badge">[Q]</span>' : '';
+            const startNum = startMap[r.id]||'';
+            const ordBtns = isAdmin ? `<div style="display:flex;align-items:center;gap:3px;"><button class="btn-order" onclick="moveResultRow('${r.id}',-1)">▲</button><span style="font-size:0.85rem;font-weight:bold;padding:0 4px;">${startNum}</span><button class="btn-order" onclick="moveResultRow('${r.id}',1)">▼</button></div>` : '';
+            const delBtn = isAdmin ? `<button class="btn btn-del" onclick="db.ref('wyniki/${activeCompId}/${r.id}').remove()">X</button>` : '';
+
+            const teamNameCell = isAdmin
+                ? `<span contenteditable="true" onblur="db.ref('wyniki/${activeCompId}/${r.id}').update({teamName:this.innerText})" style="font-weight:bold;font-size:1.1rem;">${r.teamName||'Drużyna'}</span>`
+                : `<b style="font-size:1.1rem;">${r.teamName||'Drużyna'}</b>`;
+
+            // Jumpers table with per-jumper style+gate
+            let jumpersTable = `<table style="width:100%;border-collapse:collapse;table-layout:auto;margin-top:8px;">
+                <thead><tr style="background:#e8f0ff;">
+                    <th style="text-align:left;padding:4px 8px;border:none;font-size:0.8rem;">Zawodnik</th>
+                    <th style="border:none;font-size:0.8rem;">S1 (m)</th>
+                    <th style="border:none;background:#dce8ff;font-size:0.75rem;">Styl S1</th>
+                    <th style="border:none;background:#d8e4ff;font-size:0.75rem;">Belka S1</th>
+                    <th style="border:none;font-size:0.8rem;">S2 (m)</th>
+                    <th style="border:none;background:#dce8ff;font-size:0.75rem;">Styl S2</th>
+                    <th style="border:none;background:#d8e4ff;font-size:0.75rem;">Belka S2</th>
+                    <th style="border:none;font-size:0.8rem;font-weight:bold;">Suma</th>
+                </tr></thead><tbody>`;
+
+            jumpers.forEach((j, ji) => {
+                const nameSel = isAdmin
+                    ? `<div class="dropdown-wrapper"><input type="text" class="search-input" style="font-size:0.85rem;padding:4px;" value="${r[j.n]||''}" placeholder="Skoczek ${ji+1}" oninput="filterLocalList(this,'tj-${r.id}-${ji}')" onfocus="document.getElementById('tj-${r.id}-${ji}').style.display='block'"><div id="tj-${r.id}-${ji}" class="suggestions-list">${globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="db.ref('wyniki/${activeCompId}/${r.id}').update({'${j.n}':'${sk.name}'}); document.getElementById('tj-${r.id}-${ji}').style.display='none'">${sk.name}</div>`).join('')}</div></div>`
+                    : `${r[j.n]||'—'}`;
+                const s1v = parseFloat(r[j.s1])||0;
+                const s2v = parseFloat(r[j.s2])||0;
+                const sg1 = parseFloat(r[j.sg1])||0, gb1 = parseFloat(r[j.gb1])||0;
+                const sg2 = parseFloat(r[j.sg2])||0, gb2 = parseFloat(r[j.gb2])||0;
+                const jSum = s1v + s2v + sg1 + gb1 + sg2 + gb2;
+                const rowBg = ji%2===0?'#fafafa':'white';
+                jumpersTable += `<tr style="background:${rowBg};">
+                    <td style="text-align:left;padding:4px 8px;border:1px solid #eee;font-size:0.85rem;">${nameSel}</td>
+                    <td style="border:1px solid #eee;" ${edit} onblur="calcRes('${r.id}','${j.s1}',this.innerText)">${r[j.s1]||'-'}</td>
+                    <td style="border:1px solid #eee;background:#eef2ff;" ${edit} onblur="updateStyleGate('${r.id}','${j.sg1}',this.innerText)">${r[j.sg1]||0}</td>
+                    <td style="border:1px solid #eee;background:#fff0ee;" ${edit} onblur="updateStyleGate('${r.id}','${j.gb1}',this.innerText)">${r[j.gb1]||0}</td>
+                    <td style="border:1px solid #eee;" ${edit} onblur="calcRes('${r.id}','${j.s2}',this.innerText)">${r[j.s2]||'-'}</td>
+                    <td style="border:1px solid #eee;background:#eef2ff;" ${edit} onblur="updateStyleGate('${r.id}','${j.sg2}',this.innerText)">${r[j.sg2]||0}</td>
+                    <td style="border:1px solid #eee;background:#fff0ee;" ${edit} onblur="updateStyleGate('${r.id}','${j.gb2}',this.innerText)">${r[j.gb2]||0}</td>
+                    <td style="border:1px solid #eee;font-weight:bold;">${jSum.toFixed(1)}</td>
+                </tr>`;
+            });
+            jumpersTable += '</tbody></table>';
+
+            html += `<div style="background:white;border-radius:10px;border:2px solid #003366;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="background:#003366;color:white;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:1.1rem;">${r.rank}</div>
+                        ${qBadge}
+                        <div>${teamNameCell}</div>
+                        ${isAdmin?ordBtns:''}
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:1.4rem;font-weight:bold;color:#003366;">${ct.toFixed(1)}</div>
+                        <div style="font-size:0.85rem;color:#888;">${strata}</div>
+                        ${delBtn}
+                    </div>
+                </div>
+                <div style="overflow-x:auto;">${jumpersTable}</div>
+            </div>`;
+        });
+
+        wrapper.innerHTML = `<div id="results-body">${html}</div>`;
+    }
+
+    // ============================================================
+    // KO SYSTEM
+    // ============================================================
+    function buildKOBadge(r, compData) {
+        if(!compData.koPairs) return '';
+        let badge = '';
+        Object.values(compData.koPairs||{}).forEach(pair => {
+            if(pair.aName===r.name) badge = `<span class="ko-badge">Para ${pair.n} vs ${pair.bName||'?'}</span>`;
+            if(pair.bName===r.name) badge = `<span class="ko-badge">Para ${pair.n} vs ${pair.aName||'?'}</span>`;
+        });
+        if(compData.koBye===r.name) badge = `<span class="ko-badge ko-bye-badge">BYE (auto-awans)</span>`;
+        return badge;
+    }
+
+    function getKORowStyle(r, compData) {
+        if(!compData.koPairs) return '';
+        // Alternate pair colors for visual grouping
+        const pairColors = ['#fff8e1','#e8f5e9','#fce4ec','#e3f2fd','#f3e5f5','#e0f2f1','#fff3e0','#e8eaf6'];
+        let style = '';
+        Object.values(compData.koPairs||{}).forEach((pair, idx) => {
+            const color = pairColors[idx % pairColors.length];
+            if(pair.aName===r.name || pair.bName===r.name) {
+                style = `background:${color};border-left:4px solid #ff9800;`;
+            }
+        });
+        if(compData.koBye===r.name) style = 'background:#e8f5e9;border-left:4px solid #4caf50;';
+        return style;
+    }
+
+    async function buildKOPairs() {
+        if(!isAdmin) return;
+        const kwaliId = document.getElementById('ko-kwali-select').value;
+        if(!kwaliId) return alert("Wybierz kwalifikacje!");
+
+        // Get qualifying results
+        const kwaliSnap = await db.ref('wyniki/'+kwaliId).once('value');
+        const kwaliComp = (await db.ref(`kalendarze/${activeSeasonId}/${kwaliId}`).once('value')).val()||{};
+        const kwaliQLimit = kwaliComp.qLimit||30;
+        const kwaliResults = getRanks(Object.values(kwaliSnap.val()||{}).filter(x=>x&&x.id));
+        const qualified = kwaliResults.filter(r=>r.rank<=kwaliQLimit).sort((a,b)=>a.rank-b.rank);
+
+        if(qualified.length < 2) return alert("Za mało zakwalifikowanych zawodników!");
+
+        const n = qualified.length;
+        const hasBye = n % 2 !== 0;
+        const pairs = [];
+        const pairCount = Math.floor(n/2);
+
+        // Pairing: 1 vs n, 2 vs n-1 etc. (najlepszy vs najgorszy)
+        // Jeśli nieparzyście: 1. dostaje BYE, reszta pary od 2.
+        if(hasBye) {
+            for(let i=0; i<pairCount; i++) {
+                pairs.push({n:i+1, aName:qualified[i+1].name, bName:qualified[n-1-i].name, aRank:i+2, bRank:n-i});
+            }
+        } else {
+            for(let i=0; i<pairCount; i++) {
+                pairs.push({n:i+1, aName:qualified[i].name, bName:qualified[n-1-i].name, aRank:i+1, bRank:n-i});
+            }
+        }
+
+        // ---- AUTO-DODAJ ZAWODNIKÓW DO LISTY STARTOWEJ ----
+        // Najpierw usuń istniejące wyniki (wyczyść listę)
+        const existingSnap = await db.ref('wyniki/'+activeCompId).once('value');
+        const existingData = existingSnap.val()||{};
+        
+        // Usuń stare
+        const deleteUpdates = {};
+        Object.keys(existingData).forEach(k => { deleteUpdates[`wyniki/${activeCompId}/${k}`] = null; });
+        if(Object.keys(deleteUpdates).length) await db.ref().update(deleteUpdates);
+
+        // Kolejność startowa: pary skaczą od najgorszej do najlepszej
+        // Kolejność w parze: najpierw gorszy, potem lepszy (wyższy rank skacze pierwszy)
+        // Para 1 (2 vs n): n skacze 1., 2 skacze 2. - para z gorszymi kwalifikacyjnie startuje pierwsza
+        let startOrd = 1;
+        const writeUpdates = {};
+
+        // Odwróć pary: para z najgorszymi zawodnikami startuje pierwsza
+        const pairsOrdered = [...pairs].reverse(); // Para z najgorzej zakwalifikowanymi startuje pierwsza
+
+        for(const pair of pairsOrdered) {
+            // W parze: gorszy (wyższy rank) skacze pierwszy
+            const keyA = db.ref('wyniki/'+activeCompId).push().key;
+            const keyB = db.ref('wyniki/'+activeCompId).push().key;
+            // bName to gorszy w parze (wyższy rank), skacze 1.
+            writeUpdates[`wyniki/${activeCompId}/${keyB}`] = {id:keyB, name:pair.bName, s1:'-', s2:'-', style1:0, style2:0, gate1:0, gate2:0, total:0, startOrder:startOrd++, koPairN:pair.n};
+            writeUpdates[`wyniki/${activeCompId}/${keyA}`] = {id:keyA, name:pair.aName, s1:'-', s2:'-', style1:0, style2:0, gate1:0, gate2:0, total:0, startOrder:startOrd++, koPairN:pair.n};
+        }
+
+        // BYE: lider skacze na końcu
+        if(hasBye) {
+            const keyBye = db.ref('wyniki/'+activeCompId).push().key;
+            writeUpdates[`wyniki/${activeCompId}/${keyBye}`] = {id:keyBye, name:qualified[0].name, s1:'-', s2:'-', style1:0, style2:0, gate1:0, gate2:0, total:0, startOrder:startOrd++, koBye:true};
+        }
+
+        await db.ref().update(writeUpdates);
+
+        // Zapisz konfigurację par w kalendarzu
+        const pairsObj = {};
+        pairs.forEach((p,i) => { pairsObj['pair'+i] = p; });
+        await db.ref(`kalendarze/${activeSeasonId}/${activeCompId}/koPairs`).set(pairsObj);
+        if(hasBye) await db.ref(`kalendarze/${activeSeasonId}/${activeCompId}/koBye`).set(qualified[0].name);
+        else await db.ref(`kalendarze/${activeSeasonId}/${activeCompId}/koBye`).remove();
+
+        let msg = `✅ Ustawiono ${pairs.length} par KO!\n\nPary:\n`;
+        pairs.forEach(p => { msg += `Para ${p.n}: ${p.aName} (${p.aRank}.) vs ${p.bName} (${p.bRank}.)\n`; });
+        if(hasBye) msg += `\n🟢 BYE (auto-awans): ${qualified[0].name} (1.)`;
+        alert(msg);
+    }
+
+    function renderKOLuckyLosers(ranked, compData) {
+        const advance = compData.koAdvance || 30;
+        const pairs = Object.values(compData.koPairs||{});
+        if(!pairs.length) return;
+
+        // Find winners and losers of each pair based on total score
+        const winners = new Set();
+        const losers = []; // {name, total, pairN}
+
+        pairs.forEach(pair => {
+            const rA = ranked.find(r=>r.id===pair.aId || r.name===pair.aName);
+            const rB = ranked.find(r=>r.id===pair.bId || r.name===pair.bName);
+            if(!rA||!rB) return;
+            const tA = parseFloat(rA.total)||0, tB = parseFloat(rB.total)||0;
+            if(tA>=tB) { winners.add(rA.name); losers.push({name:rB.name, total:tB, pairN:pair.n}); }
+            else { winners.add(rB.name); losers.push({name:rA.name, total:tA, pairN:pair.n}); }
+        });
+
+        // Bye leader is auto winner
+        if(compData.koBye) winners.add(compData.koBye);
+
+        // How many Q spots remain for lucky losers?
+        const qSpotsUsed = winners.size;
+        const luckySpots = Math.max(0, advance - qSpotsUsed);
+
+        // Sort losers by total desc
+        losers.sort((a,b)=>b.total-a.total);
+
+        const tbody = document.getElementById('ko-lucky-body');
+        tbody.innerHTML = '';
+
+        losers.forEach((l, i) => {
+            const isQ = i < luckySpots;
+            const qBadge = isQ ? '<span class="q-badge">[Q]</span>' : '';
+            tbody.innerHTML += `<tr>
+                <td>${i+1}</td>
+                <td><b>${l.name}</b></td>
+                <td>${l.total.toFixed(1)}</td>
+                <td>${qBadge} ${isQ?'<span style="color:green;font-weight:bold;">✓ Lucky Loser - awans</span>':'<span style="color:#999;">Odpadł</span>'}</td>
+            </tr>`;
+        });
+
+        // Mark Q in main results
+        const updates = {};
+        const compResults = ranked;
+        compResults.forEach(r => {
+            const isWinner = winners.has(r.name);
+            const isLuckyQ = losers.slice(0, luckySpots).some(l=>l.name===r.name);
+            updates[`wyniki/${activeCompId}/${r.id}/koQ`] = (isWinner||isLuckyQ) || null;
+        });
+        db.ref().update(updates);
     }
 
     // ============================================================
@@ -1031,11 +1465,13 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
                         <option value="kwali" ${c.type==='kwali'?'selected':''}>Kwalifikacje</option>
                         <option value="trening" ${c.type==='trening'?'selected':''}>Trening</option>
                         <option value="duety" ${c.type==='duety'?'selected':''}>Duety</option>
+                        <option value="druzyny" ${c.type==='druzyny'?'selected':''}>Drużyny (4)</option>
                         <option value="ms" ${c.type==='ms'?'selected':''}>MŚ</option>
                         <option value="io" ${c.type==='io'?'selected':''}>IO</option>
                         <option value="msl" ${c.type==='msl'?'selected':''}>MŚL</option>
                     </select>
-                    <span class="${isAdmin?'hidden':''}">${c.type.toUpperCase()}</span>
+                    <span class="${isAdmin?'hidden':''}">${c.type==='druzyny'?'DRUŻYNY':c.type.toUpperCase()}</span>
+                    ${isAdmin ? `<br><label style="font-size:0.8rem;"><input type="checkbox" ${c.isKO?'checked':''} onchange="db.ref('kalendarze/${activeSeasonId}/${c.id}').update({isKO:this.checked||null})"> 🥊 KO</label>` : (c.isKO?'<span style="color:#cc5500;font-size:0.8rem;font-weight:bold;">🥊 KO</span>':'')}
                     <br>${themeSelect}
                 </td>
                 <td>${locCell}</td>
@@ -1118,7 +1554,7 @@ td[contenteditable="true"]:focus { outline: 2px solid var(--gold); background: #
         const sortSelect = document.getElementById('sort-standing-select');
         sortSelect.innerHTML = Object.entries(gL).map(([gid,st])=>`<option value="${gid}">${st.name}</option>`).join('');
 
-        // Checkboxes
+        // Checkboxes + qLimit
         const compD = (await db.ref(`kalendarze/${activeSeasonId}/${id}`).once('value')).val()||{};
         document.getElementById('q-limit-input').value = compD.qLimit||30;
         const checkB = document.getElementById('global-checkboxes');
