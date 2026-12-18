@@ -992,7 +992,7 @@ body.io-active .container{max-width:1400px}
     function distVal(v) { if(v === undefined || v === null || v === '-' || v === '') return null; const d = parseFloat(v); return isNaN(d) ? null : d; }
     function jumpNote(r, d, st, g, ctx) {
         const dist = distVal(r[d]), style = parseFloat(r[st])||0, gate = parseFloat(r[g])||0;
-        if(ctx && ctx.fis && !ctx.error) { if(dist === null) return null; return Math.round((ctx.base + (dist - ctx.K) * ctx.meter + style + gate) * 10) / 10; }
+        if(ctx && ctx.fis && !ctx.error) { if(dist === null) return null; return Math.max(0, Math.round((ctx.base + (dist - ctx.K) * ctx.meter + style + gate) * 10) / 10); }   // nota za skok nie może być ujemna
         if(dist === null && !style && !gate) return null;
         return Math.round(((dist||0) + style + gate) * 10) / 10;   // stara punktacja: metry + styl + belka
     }
@@ -1042,7 +1042,17 @@ body.io-active .container{max-width:1400px}
     const FALL_LABEL = {U:'Upadek', P:'Podpórka'};
     function recordDist(r, f) { if(!r || r.status || r['f_'+f]) return null; const d = distVal(r[f]); return d !== null && d > 0 ? d : null; }
     window.setFall = function(rid, d, v) { db.ref(`wyniki/${activeCompId}/${rid}`).update({['f_'+d]: v || null}); };
-    let _curCtx = null;
+    let _curCtx = null, _freezeOrder = false;
+    // czy wszyscy (bez DSQ/DNS) mają już wpisaną odległość w 1. serii
+    function firstSeriesComplete(rows, type) {
+        const firsts = seriesDefs(type).filter(def => /^s1(_|$)/.test(def.d));
+        const nameOf = d => d === 's1' ? 'name' : d === 's1_b' ? 'name2' : 'name' + d.split('_')[1];
+        const active = rows.filter(r => !r.status);
+        if(!active.length) return true;
+        return active.every(r => firsts.every(def => { const nf = nameOf(def.d); if(!r[nf] || r[nf] === 'Wybierz...') return true; return distVal(r[def.d]) !== null; }));
+    }
+    // do końca 1. serii wiersze stoją w kolejności startowej (miejsca dalej liczone na żywo)
+    function orderForView(ranked) { return _freezeOrder ? [...ranked].sort((a,b) => (a.status?1:0) - (b.status?1:0) || (a.startOrder||0) - (b.startOrder||0)) : ranked; }
     function noteCell(r, d, st, g, extraCls='') {
         const n = jumpNote(r, d, st, g, _curCtx), fl = r['f_'+d];
         const badge = fl ? `<span class="fall-badge" title="${FALL_LABEL[fl]} – skok nie liczy się do rekordów">${fl}</span>` : '';
@@ -1961,9 +1971,11 @@ body.io-active .container{max-width:1400px}
         const wrapper = document.getElementById('results-table-wrapper');
         const qL = _compData.qLimit || 30;
         _curCtx = scoringCtx(_compData);
+        _freezeOrder = !firstSeriesComplete(_resData, activeType);
         const rawData = [..._resData].sort((a,b)=>(a.startOrder||0)-(b.startOrder||0));
         const has = f => rawData.some(r => r[f] !== undefined && r[f] !== '-' && r[f] !== '' && !isNaN(parseFloat(r[f])));
-        const stage = has('s4') ? 'po 4. serii' : has('s3') ? 'po 3. serii' : has('s2') ? 'po 2. serii' : has('s1') ? 'po 1. serii' : 'lista startowa';
+        const s1done = firstSeriesComplete(rawData, activeType);
+        const stage = !has('s1') ? 'lista startowa' : !s1done ? '1. seria w toku (kolejność startowa)' : has('s4') ? 'po 4. serii' : has('s3') ? 'po 3. serii' : has('s2') ? 'po 2. serii' : 'po 1. serii';
         document.getElementById('wc-label-l').innerHTML = `<b>Wyniki</b> / ${stage}`;
         if(activeType==='druzyny') renderTeamResults(wrapper, rawData, qL);
         else if(activeType==='duety') renderDuetResults(wrapper, rawData, qL);
@@ -2013,7 +2025,7 @@ body.io-active .container{max-width:1400px}
             ${isAdmin?'<th class="col-action-wide"></th>':''}
         </tr></thead><tbody>`;
 
-        ranked.forEach(r => {
+        orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = r.status ? '—' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
             const qBadge = !r.status && (isKO ? r.koQ : r.rank<=qL) ? '<span class="q-badge">Q</span>' : '';
@@ -2045,7 +2057,7 @@ body.io-active .container{max-width:1400px}
         [1,2,3,4].forEach(n => th += `<th class="col-score">S${n}</th><th class="col-score th-sub">Styl</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th><th class="col-note">Nota S${n}</th>`);
         th += `<th class="col-score">Strata</th><th class="col-total">Nota</th>${isAdmin?'<th class="col-action-wide"></th>':''}`;
         let html = `<table class="res-table" style="table-layout:auto;min-width:1000px;"><thead><tr>${th}</tr></thead><tbody>`;
-        ranked.forEach(r => {
+        orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = r.status ? '—' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
             const qBadge = !r.status && r.rank<=qL ? '<span class="q-badge">Q</span>' : '';
@@ -2074,7 +2086,7 @@ body.io-active .container{max-width:1400px}
         hdr += `<th>Suma</th>`;
 
         let html = '';
-        ranked.forEach(r => {
+        orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = r.status ? '' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
             const nat = rowNation(r);
@@ -2120,7 +2132,7 @@ body.io-active .container{max-width:1400px}
             {n:'name4', s1:'s1_4', sg1:'style1_j4', gb1:'gate1_j4', s2:'s2_4', sg2:'style2_j4', gb2:'gate2_j4'},
         ];
         let html = '';
-        ranked.forEach(r => {
+        orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = r.status ? '' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
             const qBadge = !r.status && r.rank<=qL ? '<span class="q-badge">Q</span>' : '';
@@ -3097,7 +3109,7 @@ body.io-active .container{max-width:1400px}
     async function exportResultsPNG() {
         if(!isAdmin || !activeCompId) return;
         const c = _compData, type = activeType, isTeam = type==='druzyny' || type==='duety';
-        const ranked = getRanks([..._resData]).filter(r => r.status || (parseFloat(r.total)||0) > 0).slice(0, 30);
+        const ranked = getRanks([..._resData]).filter(r => r.status || (type==='druzyny' || type==='duety' ? (r.nation || r.teamName || r.name) : (r.name && r.name !== 'Wybierz...')));
         if(!ranked.length) return alert('Brak wyników do eksportu.');
         const rows = ranked.map(r => {
             const code = isTeam ? rowNation(r) : nationOfName(r.name);
