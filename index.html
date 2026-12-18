@@ -680,6 +680,7 @@ body.io-active .container{max-width:1400px}
             <div class="sort-box" style="display:flex;gap:8px;align-items:center;background:#e8f4fd;padding:6px 12px;border-radius:8px;border:1px solid #2196f3;">
                 <span style="font-size:.82rem;font-weight:bold;color:#003366;">🔀 Kolejność startowa wg:</span>
                 <select id="sort-standing-select" style="width:auto;min-width:150px;"></select>
+                <select id="sort-season-select" style="width:auto;min-width:130px;" title="Z którego sezonu wziąć klasyfikację"></select>
                 <button class="btn" style="background:#2196f3;color:white;" onclick="sortResultsByStanding()">Segreguj</button>
             </div>
             <button class="btn" style="background:#14235e;color:#fff;" onclick="exportResultsPNG()" title="Pobierz grafikę z wynikami w stylu TV">📸 Eksport PNG</button>
@@ -1463,7 +1464,9 @@ body.io-active .container{max-width:1400px}
         if(!isAdmin || !activeCompId) return;
         const gid = document.getElementById('sort-standing-select').value;
         if(!gid) return alert("Wybierz klasyfikację!");
-        const sorted = await getCalculatedStanding(gid);
+        const seasonKey = document.getElementById('sort-season-select').value || activeSeasonKey;
+        const sorted = (await getStandingFull(gid, seasonKey)).final;
+        if(!sorted.length) return alert(`Klasyfikacja „${_globalStandingsCache[gid]?.name||''}” w sezonie ${allSeasons[seasonKey]?.name||''} nie ma jeszcze punktów.`);
         const isNC = sorted.length && sorted[0].code;
         const rankMap = {};
         sorted.forEach((s,i) => rankMap[isNC ? s.code : s.name] = i);
@@ -1476,7 +1479,8 @@ body.io-active .container{max-width:1400px}
         const upd = {};
         results.forEach((r,i) => upd[`wyniki/${activeCompId}/${r.id}/startOrder`] = i+1);
         await db.ref().update(upd);
-        alert("Posortowano! Najlepszy w klasyfikacji startuje ostatni.");
+        const missing = results.filter(r => rankMap[keyOf(r)] === undefined).length;
+        alert(`Posortowano wg: ${_globalStandingsCache[gid]?.name||''} (${allSeasons[seasonKey]?.name||''}).\nNajlepszy w klasyfikacji startuje ostatni.` + (missing ? `\n\n${missing} zawodników bez punktów w tej klasyfikacji startuje na początku.` : ''));
     }
 
     async function moveResultRow(id, direction) {
@@ -2389,6 +2393,13 @@ body.io-active .container{max-width:1400px}
 
         const gL = (await db.ref('global_klasyfikacje').once('value')).val()||{};
         document.getElementById('sort-standing-select').innerHTML = Object.entries(gL).map(([gid,st])=>`<option value="${esc(gid)}">${esc(st.name)}</option>`).join('');
+        // sezon klasyfikacji: w pierwszym konkursie sezonu domyślnie poprzedni sezon
+        const ss = seasonsSorted(), curIdx = ss.findIndex(z => z._key === activeSeasonKey);
+        const prev = ss[curIdx + 1];
+        const {allR} = await loadAll(true);
+        const anyPlayed = Object.values(calendarCache||{}).some(x => x && x.id !== id && rowsOf(allR, x.id).some(r => (parseFloat(r.total)||0) > 0));
+        const defKey = (!anyPlayed && prev) ? prev._key : activeSeasonKey;
+        document.getElementById('sort-season-select').innerHTML = ss.map(z => `<option value="${esc(z._key)}" ${z._key===defKey?'selected':''}>${z._key===activeSeasonKey?'Ten sezon':esc(z.name)}</option>`).join('');
         buildStandingCheckboxes(gL, c);
     }
 
