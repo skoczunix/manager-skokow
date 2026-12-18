@@ -354,6 +354,25 @@ td.h2h-cw{font-weight:800;color:#16794a;background:#e3f6ea!important}
 .nc-tr{display:grid;grid-template-columns:1fr 70px 30px 50px;gap:6px;padding:4px 0;border-bottom:1px dashed var(--line)}
 @media(max-width:700px){.nc-podium{grid-template-columns:1fr}.nc-pod{order:0!important}.h2h-hero{grid-template-columns:1fr}.h2h-row{grid-template-columns:70px 1fr 70px}}
 
+
+/* PUNKTACJA / NOTY Z SERII / UPADKI */
+body.is-admin table.res-table{table-layout:auto;min-width:1150px}
+body.is-admin table.res-table td.name-cell{min-width:200px}
+body.is-admin table.res-table th.col-name{min-width:200px}
+.col-note{width:76px}
+body.is-admin .col-note{width:96px}
+td.cell-note{font-weight:800;color:var(--primary);background:#f3f7ff;white-space:nowrap}
+.note-val{font-family:'Roboto Condensed',sans-serif;font-size:1rem}
+.fall-badge{display:inline-block;margin-left:5px;background:var(--accent);color:#fff;border-radius:4px;padding:0 5px;font-size:.7rem;font-weight:800;cursor:help;vertical-align:middle}
+.fall-sel{padding:1px 2px!important;font-size:.68rem!important;width:auto;margin-left:4px;vertical-align:middle}
+.scoring-info{background:#f3efff;border-left:5px solid #6a1b9a;padding:10px 16px;border-radius:10px;margin-bottom:12px;font-weight:700;font-size:.88rem;color:#3d1a6e}
+.scoring-info.warn{background:#fff3e0;border-left-color:#ff9800;color:#8a4b00}
+.news-count.late{background:#8b97a8}
+.theme-wc td.cell-note{background:transparent!important;color:var(--wc-navy)!important;font-weight:800}
+.theme-wc tr.pos-1 td.cell-note{color:#fff!important}
+.theme-wc .scoring-info{background:rgba(255,255,255,.7);border-left-color:#14235e;color:#14235e;border-radius:0}
+.theme-io td.cell-note{color:#00ffff!important}
+.theme-io .scoring-info{background:rgba(0,20,40,.8);color:#b3e5fc;border-left-color:#00ffff}
 /* SKOCZNIE */
 .hill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
 .hill-card{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);cursor:pointer;transition:transform .15s,box-shadow .15s}
@@ -621,7 +640,10 @@ body.io-active .container{max-width:1400px}
     <div id="page-calendar" class="hidden">
         <button class="btn btn-back" onclick="showPage('page-season-tiles')">← Powrót</button>
         <h2>Kalendarz – <span id="calendar-season-name"></span></h2>
-        <button class="btn btn-add admin-only hidden" onclick="addNewCompetitionDirectly()">+ DODAJ KONKURS</button>
+        <div class="admin-only hidden" style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-add" onclick="addNewCompetitionDirectly()">+ DODAJ KONKURS</button>
+            <button class="btn btn-add" style="background:#6a1b9a;" onclick="setSeasonScoringFIS()" title="Przelicznik metrów: normalna 2.0, duża 1.8, mamut 1.2 pkt/m">📐 Cały sezon na punktację FIS</button>
+        </div>
         <table><thead><tr><th style="width:130px;">Data</th><th>Rodzaj</th><th>Skocznia</th><th style="width:170px;">Akcja</th></tr></thead><tbody id="calendar-body"></tbody></table>
     </div>
 
@@ -634,6 +656,7 @@ body.io-active .container{max-width:1400px}
             <h2 id="current-comp-title">...</h2>
             <div class="comp-meta" id="comp-meta"></div>
         </div></div>
+        <div id="scoring-info" class="scoring-info hidden"></div>
         <div id="live-to-beat" class="live-info">Oczekiwanie na decyzję sędziów...</div>
         <div class="admin-only hidden card admin-panel">
             <div>Limit Q: <input type="number" id="q-limit-input" value="30" style="width:64px;" oninput="updateQLimit(this.value)"></div>
@@ -660,6 +683,7 @@ body.io-active .container{max-width:1400px}
                 <button class="btn" style="background:#2196f3;color:white;" onclick="sortResultsByStanding()">Segreguj</button>
             </div>
             <button class="btn" style="background:#14235e;color:#fff;" onclick="exportResultsPNG()" title="Pobierz grafikę z wynikami w stylu TV">📸 Eksport PNG</button>
+            <button class="btn" style="background:#6a1b9a;color:#fff;" onclick="recalcCompTotals(activeCompId, _compData).then(n=>alert('Przeliczono '+n+' wierszy.'))" title="Przelicz noty wszystkich zawodników (np. po zmianie punktu K skoczni)">🔄 Przelicz noty</button>
             <span id="restrict-hint" class="badge orange hidden">🔒 Tylko zawodnicy z kadr</span>
         </div>
         <div class="wc-standings-label"><span id="wc-label-l"><b>Wyniki</b></span><span class="lbl-r">Punkty</span></div>
@@ -909,6 +933,124 @@ body.io-active .container{max-width:1400px}
     const TYPE_SHORT = {konkurs:'Konkurs', kwali:'Kwalifikacje', trening:'Trening', duety:'Duety', druzyny:'Drużyny', ms:'MŚ', io:'IO', msl:'MŚL'};
 
     // ============================================================
+    // DATY – obsługa formatów "2026-12-18", "18-12-2026", "18.12.2026" (+ opcjonalnie "20:00")
+    // ============================================================
+    function parseDate(s) {
+        s = String(s||'').trim(); let m;
+        if((m = s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})(?:[ T,]+(\d{1,2})[:.](\d{2}))?/))) return {y:+m[1], mo:+m[2], d:+m[3], h:m[4]!=null?+m[4]:null, mi:m[5]!=null?+m[5]:0};
+        if((m = s.match(/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{4})(?:[ T,]+(\d{1,2})[:.](\d{2}))?/))) return {y:+m[3], mo:+m[2], d:+m[1], h:m[4]!=null?+m[4]:null, mi:m[5]!=null?+m[5]:0};
+        return null;
+    }
+    const _p2 = n => String(n).padStart(2,'0');
+    function dateKey(s) { const p = parseDate(s); return p ? `${p.y}-${_p2(p.mo)}-${_p2(p.d)} ${p.h!=null ? _p2(p.h)+':'+_p2(p.mi) : '12:00'}` : '9999-' + String(s||''); }
+    function cmpDate(a, b) { return dateKey(a).localeCompare(dateKey(b)); }
+    function toDateObj(s) { const p = parseDate(s); return p ? new Date(p.y, p.mo-1, p.d, p.h ?? 0, p.mi) : null; }
+    function shortDate(s) { const p = parseDate(s); return p ? `${_p2(p.d)}.${_p2(p.mo)}` : String(s||''); }
+    function countdownTxt(s) {
+        const dt = toDateObj(s); if(!dt) return '';
+        const p = parseDate(s), now = new Date();
+        const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+        const dd = Math.round((day0(dt) - day0(now)) / 86400000);
+        const t = p.h != null ? `${_p2(p.h)}:${_p2(p.mi)}` : '';
+        if(dd > 1) return `za ${dd} dni${t ? ' · '+t : ''}`;
+        if(dd === 1) return `JUTRO${t ? ' o '+t : ''}`;
+        if(dd === 0) {
+            if(!t) return 'DZIŚ!';
+            if(dt > now) { const min = Math.round((dt - now) / 60000); return min < 60 ? `DZIŚ · za ${min} min` : `DZIŚ o ${t}`; }
+            return 'TRWA – czekamy na wyniki';
+        }
+        return 'termin minął – czekamy na wyniki';
+    }
+
+    // ============================================================
+    // PUNKTACJA: przelicznik metrów (FIS) – tylko dla konkursów oznaczonych scoring:'fis'
+    // nota za skok = baza (60 / 120 mamut) + (odległość − K) × przelicznik + styl + belka/wiatr
+    // ============================================================
+    const METER_VALUES = {normal:2.0, large:1.8, flying:1.2};
+    const HILL_CAT_LABEL = {normal:'skocznia normalna', large:'skocznia duża', flying:'skocznia mamucia'};
+    function hillOfComp(c) { return c ? (globalHills.find(h => c.hillId && h._key === c.hillId) || globalHills.find(h => h.name === c.loc) || null) : null; }
+    function hillCategory(h) {
+        const hs = parseFloat(h?.hs), k = parseFloat(h?.k);
+        if(!isNaN(hs) && hs > 0) return hs >= 185 ? 'flying' : hs >= 110 ? 'large' : 'normal';
+        if(!isNaN(k) && k > 0) return k >= 170 ? 'flying' : k >= 100 ? 'large' : 'normal';
+        return null;
+    }
+    function scoringCtx(c) {
+        if(!c || c.scoring !== 'fis') return null;
+        const h = hillOfComp(c), K = parseFloat(h?.k), cat = hillCategory(h);
+        if(!h || isNaN(K) || !cat) return {fis:true, error:'Brak punktu K lub HS tej skoczni – uzupełnij dane skoczni (do tego czasu liczone po staremu).'};
+        return {fis:true, K, cat, meter:METER_VALUES[cat], base: cat === 'flying' ? 120 : 60, hill:h};
+    }
+    function seasonScoringDefault(sez) {
+        if(!sez) return 'old';
+        if(sez.scoring) return sez.scoring;
+        const m = (sez.name||'').match(/(\d{2,4})\s*[\/\-]\s*(\d{2,4})/);
+        if(m) { let y = parseInt(m[1]); if(y >= 100) y %= 100; return y >= 26 ? 'fis' : 'old'; }
+        return 'old';
+    }
+    function distVal(v) { if(v === undefined || v === null || v === '-' || v === '') return null; const d = parseFloat(v); return isNaN(d) ? null : d; }
+    function jumpNote(r, d, st, g, ctx) {
+        const dist = distVal(r[d]), style = parseFloat(r[st])||0, gate = parseFloat(r[g])||0;
+        if(ctx && ctx.fis && !ctx.error) { if(dist === null) return null; return Math.round((ctx.base + (dist - ctx.K) * ctx.meter + style + gate) * 10) / 10; }
+        if(dist === null && !style && !gate) return null;
+        return Math.round(((dist||0) + style + gate) * 10) / 10;   // stara punktacja: metry + styl + belka
+    }
+    function seriesDefs(type) {
+        if(type === 'druzyny') return [1,2,3,4].flatMap(j => [1,2].map(s => ({d: j===1 ? 's'+s : `s${s}_${j}`, st:`style${s}_j${j}`, g:`gate${s}_j${j}`})));
+        if(type === 'duety') return [1,2,3].flatMap(s => [{d:'s'+s, st:'style'+s, g:'gate'+s}, {d:`s${s}_b`, st:`style${s}_b`, g:`gate${s}_b`}]);
+        const n = type === 'msl' ? 4 : (type === 'kwali' || type === 'trening') ? 1 : 2;
+        return Array.from({length:n}, (_, i) => ({d:'s'+(i+1), st:'style'+(i+1), g:'gate'+(i+1)}));
+    }
+    function computeTotal(r, type, ctx) {
+        let sum = 0;
+        seriesDefs(type).forEach(def => { const n = jumpNote(r, def.d, def.st, def.g, ctx); if(n !== null) sum += n; });
+        return Math.round(sum * 10) / 10;
+    }
+    async function recalcCompTotals(cid, comp) {
+        const rows = (await db.ref('wyniki/'+cid).once('value')).val() || {};
+        const ctx = scoringCtx(comp), upd = {};
+        Object.entries(rows).forEach(([rid, r]) => { if(!r) return; const t = computeTotal(r, comp.type, ctx); if(t !== r.total) upd[`wyniki/${cid}/${rid}/total`] = t; });
+        if(Object.keys(upd).length) await db.ref().update(upd);
+        _allCache = null;
+        return Object.keys(upd).length;
+    }
+    async function setCompScoring(cid, v) {
+        if(!isAdmin) return;
+        const c = calendarCache[cid]; if(!c) return;
+        const label = v === 'fis' ? 'przelicznik FIS (60/120 pkt + (odl. − K) × przelicznik)' : 'starą punktację (metry + styl + belka)';
+        if(!confirm(`Przełączyć konkurs ${c.loc} (${c.date}) na ${label}?\nNoty wszystkich zawodników tego konkursu zostaną przeliczone.`)) { renderCalendar(); return; }
+        await db.ref(`kalendarze/${activeSeasonId}/${cid}`).update({scoring: v});
+        const n = await recalcCompTotals(cid, {...c, scoring: v});
+        alert(`Gotowe – przeliczono ${n} wierszy.`);
+    }
+    async function setSeasonScoringFIS() {
+        if(!isAdmin || !activeSeasonKey) return;
+        const comps = Object.values(calendarCache||{}).filter(c => c && c.id);
+        if(!confirm(`Ustawić punktację FIS (przelicznik metrów) dla CAŁEGO sezonu „${allSeasons[activeSeasonKey].name}”?\n\n• ${comps.length} konkursów tego sezonu zostanie przeliczonych\n• nowe konkursy w tym sezonie dostaną ją automatycznie\n• poprzednie sezony zostają bez zmian`)) return;
+        await db.ref(`sezony/${activeSeasonKey}`).update({scoring:'fis'});
+        let n = 0, missing = [];
+        for(const c of comps) {
+            await db.ref(`kalendarze/${activeSeasonId}/${c.id}`).update({scoring:'fis'});
+            const ctx = scoringCtx({...c, scoring:'fis'}); if(ctx && ctx.error) missing.push(c.loc);
+            n += await recalcCompTotals(c.id, {...c, scoring:'fis'});
+        }
+        alert(`Gotowe – przeliczono ${n} wierszy.` + (missing.length ? `\n\n⚠️ Brak punktu K / HS dla: ${[...new Set(missing)].join(', ')} – uzupełnij dane skoczni i kliknij „Przelicz noty” w tych konkursach.` : ''));
+    }
+
+    // ---- upadek / podpórka: skok liczy się do noty, ale NIE do żadnych rekordów i statystyk odległości
+    const FALL_LABEL = {U:'Upadek', P:'Podpórka'};
+    function recordDist(r, f) { if(!r || r.status || r['f_'+f]) return null; const d = distVal(r[f]); return d !== null && d > 0 ? d : null; }
+    window.setFall = function(rid, d, v) { db.ref(`wyniki/${activeCompId}/${rid}`).update({['f_'+d]: v || null}); };
+    let _curCtx = null;
+    function noteCell(r, d, st, g, extraCls='') {
+        const n = jumpNote(r, d, st, g, _curCtx), fl = r['f_'+d];
+        const badge = fl ? `<span class="fall-badge" title="${FALL_LABEL[fl]} – skok nie liczy się do rekordów">${fl}</span>` : '';
+        const sel = isAdmin ? `<select class="fall-sel" title="Upadek (U) / podpórka (P) – skok nie liczy się do rekordów" onchange="setFall('${q(r.id)}','${d}',this.value)"><option value="">ok</option><option value="P" ${fl==='P'?'selected':''}>P</option><option value="U" ${fl==='U'?'selected':''}>U</option></select>` : '';
+        return `<td class="cell-note ${extraCls}"><span class="note-val">${n === null ? '—' : n.toFixed(1)}</span>${badge}${sel}</td>`;
+    }
+
+
+    // ============================================================
     // POMOCNICZE
     // ============================================================
     function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1062,7 +1204,7 @@ body.io-active .container{max-width:1400px}
     function seasonsSorted() { return Object.values(allSeasons).sort((a,b) => (parseInt(b.id)||0) - (parseInt(a.id)||0)); }
     function compsOfSeason(sez, allC) {
         return Object.values((sez && allC[sez.id]) || {}).filter(c => c && c.id)
-            .sort((a,b) => (a.date||'').localeCompare(b.date||'') || String(a.id).localeCompare(String(b.id)));
+            .sort((a,b) => cmpDate(a.date, b.date) || String(a.id).localeCompare(String(b.id)));
     }
     function rowsOf(allR, cid) { return Object.values(allR[cid]||{}).filter(x => x && x.id); }
     function nationIn(name, kadry) { const j = jumperByName(name); return j ? ((kadry||{})[j._key] || null) : null; }
@@ -1183,7 +1325,7 @@ body.io-active .container{max-width:1400px}
         const every = Math.ceil(n / 14);
         steps.forEach((s,i) => {
             if(i % every && i !== n-1) return;
-            const lbl = `${(s.comp.loc||'').split(' ')[0]} ${(s.comp.date||'').slice(5).split('-').reverse().join('.')}`;
+            const lbl = `${(s.comp.loc||'').split(' ')[0]} ${shortDate(s.comp.date)}`;
             g += `<text transform="translate(${x(i)},${H-B+16}) rotate(-35)" class="ch-xlab">${esc(lbl)}</text>`;
         });
         const ends = [];
@@ -1394,7 +1536,7 @@ body.io-active .container{max-width:1400px}
                     if(!(isMain || isSecond)) return;
                     const fieldsToCheck = isMain ? ['s1','s2','s3','s4'] : ['s1_b','s2_b','s3_b','s4_b'];
                     fieldsToCheck.forEach(f => {
-                        const val = parseFloat(r[f]);
+                        const val = recordDist(r, f) ?? NaN;
                         if(!isNaN(val) && val > calculatedPB) { calculatedPB = val; calculatedPBHill = comp.loc || ''; }
                         if(isMain && !isNaN(val) && comp.loc && (!myAutoRecs[comp.loc] || val > myAutoRecs[comp.loc])) myAutoRecs[comp.loc] = val;
                     });
@@ -1432,7 +1574,7 @@ body.io-active .container{max-width:1400px}
                 </div>
             </div>`;
 
-        hist.sort((a,b)=>b.d.localeCompare(a.d));
+        hist.sort((a,b)=>cmpDate(b.d, a.d));
         const histRow = x => `<tr><td>${esc(x.d)}</td><td>${esc(x.l)}</td><td><b>${x.r}</b></td></tr>`;
         document.getElementById('prof-history-10').innerHTML = hist.slice(0,10).map(histRow).join('');
         document.getElementById('prof-history-full').innerHTML = hist.slice(10).map(histRow).join('');
@@ -1481,7 +1623,7 @@ body.io-active .container{max-width:1400px}
     function addNewCompetitionDirectly() {
         if(!activeSeasonId) return alert("Błąd: Otwórz sezon!");
         const newRef = db.ref('kalendarze').child(activeSeasonId).push();
-        newRef.set({id:newRef.key, date:"2026-01-01", type:"konkurs", loc:"Wybierz...", qLimit:30, theme: activeRestricted() ? 'wc' : 'normal'});
+        newRef.set({id:newRef.key, date:"2026-01-01", type:"konkurs", loc:"Wybierz...", qLimit:30, theme: activeRestricted() ? 'wc' : 'normal', scoring: seasonScoringDefault(allSeasons[activeSeasonKey])});
     }
 
     function addHill() {
@@ -1572,7 +1714,7 @@ body.io-active .container{max-width:1400px}
             // wszystkie skoki (też kwalifikacje i treningi)
             rows.filter(r => !r.status).forEach(r => jumpFieldsOf(c.type, r).forEach(([nf, fields]) => {
                 const who = r[nf]; if(!who) return;
-                fields.forEach(f => { const d = parseFloat(r[f]); if(!isNaN(d) && d > 0) jumps.push({name:who, dist:d, date:c.date||'', type:c.type, series:SERIES_LABEL(f)}); });
+                fields.forEach(f => { const d = recordDist(r, f); if(d !== null) jumps.push({name:who, dist:d, date:c.date||'', type:c.type, series:SERIES_LABEL(f)}); });
             }));
         }));
         const toRank = obj => { const arr = Object.entries(obj).sort((a,b)=>b[1]-a[1]); let lv=-1, lr=0; return arr.map(([name,val],i)=>{ const r = val===lv?lr:i+1; lv=val; lr=r; return {name,val,rank:r}; }); };
@@ -1581,7 +1723,7 @@ body.io-active .container{max-width:1400px}
         // najlepszy skok każdego zawodnika (bez powtórek)
         const seen = new Set(), bestPer = jumps.filter(j => !seen.has(j.name) && seen.add(j.name));
         lv=-1; lr=0; bestPer.forEach((j,i)=>{ j.prank = j.dist===lv?lr:i+1; lv=j.dist; lr=j.prank; });
-        comps.sort((a,b)=>b.date.localeCompare(a.date));
+        comps.sort((a,b)=>cmpDate(b.date, a.date));
         return {wins:toRank(wins), pods:toRank(pods), teamWins:toRank(teamWins), jumps, bestPer, comps};
     }
 
@@ -1692,24 +1834,9 @@ body.io-active .container{max-width:1400px}
     // LICZENIE NOTY (ODLEGŁOŚĆ + STYL + BELKA)
     // ============================================================
     function calcTotal(rid, callback) {
-        db.ref(`wyniki/${activeCompId}/${rid}`).once('value', s => {
-            let d = s.val(); if(!d) return;
-            let sum = 0;
-            if(activeType==='druzyny') {
-                ['s1','s2','s1_2','s2_2','s1_3','s2_3','s1_4','s2_4'].forEach(f => { if(d[f]!=='-' && d[f]!==undefined) sum+=parseFloat(d[f]||0); });
-                ['style1_j1','gate1_j1','style2_j1','gate2_j1','style1_j2','gate1_j2','style2_j2','gate2_j2',
-                 'style1_j3','gate1_j3','style2_j3','gate2_j3','style1_j4','gate1_j4','style2_j4','gate2_j4'].forEach(f => sum+=parseFloat(d[f]||0));
-            } else if(activeType==='duety') {
-                ['s1','s1_b','s2','s2_b','s3','s3_b'].forEach(f => { if(d[f]!=='-' && d[f]!==undefined) sum+=parseFloat(d[f]||0); });
-                ['style1','style1_b','gate1','gate1_b','style2','style2_b','gate2','gate2_b','style3','style3_b','gate3','gate3_b'].forEach(f => sum+=parseFloat(d[f]||0));
-            } else {
-                const distFields = activeType==='msl' ? ['s1','s2','s3','s4'] : (activeType==='kwali'||activeType==='trening') ? ['s1'] : ['s1','s2'];
-                distFields.forEach(f => { if(d[f]!=='-' && d[f]!==undefined) sum+=parseFloat(d[f]||0); });
-                const sgFields = activeType==='msl' ? ['style1','gate1','style2','gate2','style3','gate3','style4','gate4']
-                    : (activeType==='kwali'||activeType==='trening') ? ['style1','gate1'] : ['style1','gate1','style2','gate2'];
-                sgFields.forEach(f => sum+=parseFloat(d[f]||0));
-            }
-            sum = Math.round(sum*10)/10;
+        db.ref(`wyniki/${activeCompId}/${rid}`).once('value', snap => {
+            const d = snap.val(); if(!d) return;
+            const sum = computeTotal(d, activeType, scoringCtx(_compData));
             db.ref(`wyniki/${activeCompId}/${rid}`).update({total:sum}, callback);
         });
     }
@@ -1727,6 +1854,19 @@ body.io-active .container{max-width:1400px}
     function liveToBeat(rid, field, leader) {
         if(!isAdmin) return;
         const d = _resData.find(r => r.id === rid); if(!d) return;
+        const ctx = scoringCtx(_compData);
+        if(ctx && ctx.fis && !ctx.error) {
+            let before = 0, target = null;
+            for(const def of seriesDefs(activeType)) { if(def.d === field) { target = def; break; } const n = jumpNote(d, def.d, def.st, def.g, ctx); if(n !== null) before += n; }
+            if(!target) return;
+            let style = parseFloat(d[target.st])||0;
+            if(!style) { const vals = _resData.map(x => parseFloat(x[target.st])).filter(v => v > 0); style = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0; }
+            const gate = parseFloat(d[target.g])||0;
+            const need = ctx.K + (leader - before - ctx.base - style - gate) / ctx.meter;
+            const who = field.endsWith('_b') ? (d.name2||"Skoczek B") : (d.name||"Zawodnik");
+            db.ref('status/liveToBeat').set(`Aby prowadzić: ${need.toFixed(1)} m (Skacze: ${who})`);
+            return;
+        }
         let sumaPrzed = 0;
         const order = ['s1','s1_b','s2','s2_b','s3','s3_b','s4'];
         for(let f of order) { if(f===field) break; sumaPrzed+=parseFloat(d[f]||0)||0; }
@@ -1778,6 +1918,12 @@ body.io-active .container{max-width:1400px}
             if(hill) parts.push(`HS ${hill.hs} · K ${hill.k}`);
             document.getElementById('comp-meta').innerText = parts.filter(Boolean).join('  ·  ');
         }
+        const ctx = scoringCtx(c), si = document.getElementById('scoring-info');
+        if(ctx) {
+            si.classList.remove('hidden');
+            si.classList.toggle('warn', !!ctx.error);
+            si.innerHTML = ctx.error ? `⚠️ ${esc(ctx.error)}` : `📐 Punktacja FIS · ${HILL_CAT_LABEL[ctx.cat]} · punkt K ${ctx.K} m · ${ctx.base} pkt za skok na K · ${ctx.meter.toFixed(1)} pkt za metr`;
+        } else si.classList.add('hidden');
         const qIn = document.getElementById('q-limit-input');
         if(document.activeElement !== qIn) qIn.value = c.qLimit || 30;
     }
@@ -1810,6 +1956,7 @@ body.io-active .container{max-width:1400px}
         }
         const wrapper = document.getElementById('results-table-wrapper');
         const qL = _compData.qLimit || 30;
+        _curCtx = scoringCtx(_compData);
         const rawData = [..._resData].sort((a,b)=>(a.startOrder||0)-(b.startOrder||0));
         const has = f => rawData.some(r => r[f] !== undefined && r[f] !== '-' && r[f] !== '' && !isNaN(parseFloat(r[f])));
         const stage = has('s4') ? 'po 4. serii' : has('s3') ? 'po 3. serii' : has('s2') ? 'po 2. serii' : has('s1') ? 'po 1. serii' : 'lista startowa';
@@ -1838,7 +1985,8 @@ body.io-active .container{max-width:1400px}
     function seriesCells(r, dist, style, gate, lt, edit) {
         return `<td ${edit} onfocus="liveToBeat('${q(r.id)}','${dist}',${lt})" onblur="calcRes('${q(r.id)}','${dist}',this.innerText)">${esc(r[dist]??'-')}</td>
                 <td class="cell-style" ${edit} onblur="updateStyleGate('${q(r.id)}','${style}',this.innerText)">${esc(r[style]||0)}</td>
-                <td class="cell-gate" ${edit} onblur="updateStyleGate('${q(r.id)}','${gate}',this.innerText)">${esc(r[gate]||0)}</td>`;
+                <td class="cell-gate" ${edit} onblur="updateStyleGate('${q(r.id)}','${gate}',this.innerText)">${esc(r[gate]||0)}</td>
+                ${noteCell(r, dist, style, gate)}`;
     }
 
     // ============================================================
@@ -1850,7 +1998,7 @@ body.io-active .container{max-width:1400px}
         const hasSer2 = activeType!=='kwali' && activeType!=='trening';
         const edit = isAdmin ? 'contenteditable="true"' : '';
         const startMap = buildStartMap(rawData);
-        const serHead = n => `<th class="col-score">S${n}</th><th class="col-score th-sub">Styl S${n}</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr S${n}</th>`;
+        const serHead = n => `<th class="col-score">S${n}</th><th class="col-score th-sub">Styl S${n}</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr S${n}</th><th class="col-note">Nota S${n}</th>`;
 
         let html = `<table class="res-table"><thead><tr>
             <th class="col-rank">Poz.</th><th class="col-name">Zawodnik</th>
@@ -1890,7 +2038,7 @@ body.io-active .container{max-width:1400px}
         const edit = isAdmin ? 'contenteditable="true"' : '';
         const startMap = buildStartMap(rawData);
         let th = `<th class="col-rank">Poz.</th><th class="col-name" style="min-width:170px;">Zawodnik</th>${isAdmin?'<th class="col-order" style="font-size:.65rem;">Kol.</th>':''}`;
-        [1,2,3,4].forEach(n => th += `<th class="col-score">S${n}</th><th class="col-score th-sub">Styl</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th>`);
+        [1,2,3,4].forEach(n => th += `<th class="col-score">S${n}</th><th class="col-score th-sub">Styl</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th><th class="col-note">Nota S${n}</th>`);
         th += `<th class="col-score">Strata</th><th class="col-total">Nota</th>${isAdmin?'<th class="col-action-wide"></th>':''}`;
         let html = `<table class="res-table" style="table-layout:auto;min-width:1000px;"><thead><tr>${th}</tr></thead><tbody>`;
         ranked.forEach(r => {
@@ -1918,7 +2066,7 @@ body.io-active .container{max-width:1400px}
             {label:'S3', dA:'s3', sA:'style3', gA:'gate3', dB:'s3_b', sB:'style3_b', gB:'gate3_b'},
         ];
         let hdr = `<th style="text-align:left;min-width:170px;">Zawodnik</th>`;
-        series.forEach(sr => hdr += `<th>${sr.label} (m)</th><th class="th-sub">Styl</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th>`);
+        series.forEach(sr => hdr += `<th>${sr.label} (m)</th><th class="th-sub">Styl</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th><th class="col-note">Nota ${sr.label}</th>`);
         hdr += `<th>Suma</th>`;
 
         let html = '';
@@ -1933,11 +2081,11 @@ body.io-active .container{max-width:1400px}
                 let row = `<td style="text-align:left;">${nm}</td>`, sum = 0;
                 series.forEach(sr => {
                     const d = k==='a'?sr.dA:sr.dB, st = k==='a'?sr.sA:sr.sB, g = k==='a'?sr.gA:sr.gB;
-                    const v = parseFloat(r[d]); if(!isNaN(v)) sum += v;
-                    sum += (parseFloat(r[st])||0) + (parseFloat(r[g])||0);
+                    const nv = jumpNote(r, d, st, g, _curCtx); if(nv !== null) sum += nv;
                     row += `<td ${edit} onfocus="liveToBeat('${q(r.id)}','${d}',${lt})" onblur="calcRes('${q(r.id)}','${d}',this.innerText)">${esc(r[d]??'-')}</td>
                             <td class="cell-style" ${edit} onblur="updateStyleGate('${q(r.id)}','${st}',this.innerText)">${esc(r[st]||0)}</td>
-                            <td class="cell-gate" ${edit} onblur="updateStyleGate('${q(r.id)}','${g}',this.innerText)">${esc(r[g]||0)}</td>`;
+                            <td class="cell-gate" ${edit} onblur="updateStyleGate('${q(r.id)}','${g}',this.innerText)">${esc(r[g]||0)}</td>
+                            ${noteCell(r, d, st, g)}`;
                 });
                 return row + `<td><b>${sum.toFixed(1)}</b></td>`;
             };
@@ -1982,15 +2130,17 @@ body.io-active .container{max-width:1400px}
                 const nm = isAdmin
                     ? `<div class="name-edit">${flagImg(nationOfName(r[j.n]))}${jumperPicker(r.id, j.n, r[j.n], `tj-${r.id}-${ji}`, r.nation||null, 'Skoczek '+(ji+1))}</div>`
                     : `<span class="jname">${flagImg(nationOfName(r[j.n]))}&nbsp;${esc(r[j.n]||'—')}</span>`;
-                const jSum = (parseFloat(r[j.s1])||0)+(parseFloat(r[j.s2])||0)+(parseFloat(r[j.sg1])||0)+(parseFloat(r[j.gb1])||0)+(parseFloat(r[j.sg2])||0)+(parseFloat(r[j.gb2])||0);
+                const jSum = (jumpNote(r, j.s1, j.sg1, j.gb1, _curCtx)||0) + (jumpNote(r, j.s2, j.sg2, j.gb2, _curCtx)||0);
                 rows += `<tr>
                     <td style="text-align:left;">${nm}</td>
                     <td ${edit} onblur="calcRes('${q(r.id)}','${j.s1}',this.innerText)">${esc(r[j.s1]??'-')}</td>
                     <td class="cell-style" ${edit} onblur="updateStyleGate('${q(r.id)}','${j.sg1}',this.innerText)">${esc(r[j.sg1]||0)}</td>
                     <td class="cell-gate" ${edit} onblur="updateStyleGate('${q(r.id)}','${j.gb1}',this.innerText)">${esc(r[j.gb1]||0)}</td>
+                    ${noteCell(r, j.s1, j.sg1, j.gb1)}
                     <td ${edit} onblur="calcRes('${q(r.id)}','${j.s2}',this.innerText)">${esc(r[j.s2]??'-')}</td>
                     <td class="cell-style" ${edit} onblur="updateStyleGate('${q(r.id)}','${j.sg2}',this.innerText)">${esc(r[j.sg2]||0)}</td>
                     <td class="cell-gate" ${edit} onblur="updateStyleGate('${q(r.id)}','${j.gb2}',this.innerText)">${esc(r[j.gb2]||0)}</td>
+                    ${noteCell(r, j.s2, j.sg2, j.gb2)}
                     <td><b>${jSum.toFixed(1)}</b></td>
                 </tr>`;
             });
@@ -2000,7 +2150,7 @@ body.io-active .container{max-width:1400px}
                     <div class="right"><span class="team-total">${totalTxt(r)}</span><span class="team-strata">${strata}</span>${statusSel(r)}${delBtn(r)}</div>
                 </div>
                 <div style="overflow-x:auto;"><table class="sub-table"><thead><tr>
-                    <th style="text-align:left;min-width:170px;">Zawodnik</th><th>S1 (m)</th><th class="th-sub">Styl S1</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S1</th><th>S2 (m)</th><th class="th-sub">Styl S2</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S2</th><th>Suma</th>
+                    <th style="text-align:left;min-width:170px;">Zawodnik</th><th>S1 (m)</th><th class="th-sub">Styl S1</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S1</th><th class="col-note">Nota S1</th><th>S2 (m)</th><th class="th-sub">Styl S2</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S2</th><th class="col-note">Nota S2</th><th>Suma</th>
                 </tr></thead><tbody>${rows}</tbody></table></div>
             </div>`;
         });
@@ -2116,7 +2266,7 @@ body.io-active .container{max-width:1400px}
     // ============================================================
     function renderCalendar() {
         const b = document.getElementById('calendar-body'); if(!b) return;
-        const data = Object.values(calendarCache||{}).filter(c => c && c.id).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+        const data = Object.values(calendarCache||{}).filter(c => c && c.id).sort((a,b)=>cmpDate(a.date, b.date));
         b.innerHTML = data.map(c => {
             const id = q(c.id), base = `kalendarze/${activeSeasonId}/${id}`;
             const locCell = isAdmin
@@ -2136,6 +2286,7 @@ body.io-active .container{max-width:1400px}
                 <td>${isAdmin ? typeSel : typeBadge}${ncInfo}
                     ${isAdmin ? `<br><label style="font-size:.8rem;"><input type="checkbox" ${c.isKO?'checked':''} onchange="db.ref('${base}').update({isKO:this.checked||null})"> 🥊 KO</label>` : (c.isKO?' <span class="badge orange">🥊 KO</span>':'')}
                     ${isAdmin ? '<br>'+themeSelect : ''}
+                    ${isAdmin ? `<br><select style="font-size:.78rem;margin-top:5px;padding:4px;" onchange="setCompScoring('${id}',this.value)"><option value="old" ${c.scoring!=='fis'?'selected':''}>📏 Punktacja: metry+styl+belka</option><option value="fis" ${c.scoring==='fis'?'selected':''}>📐 Punktacja: przelicznik FIS</option></select>` : (c.scoring==='fis' ? ' <span class="badge" title="Punktacja z przelicznikiem metrów">📐 FIS</span>' : '')}
                 </td>
                 <td>${locCell}</td>
                 <td>
@@ -2469,8 +2620,8 @@ body.io-active .container{max-width:1400px}
                     if(comp.type==='ms'&&r.rank===1) stats[r.name].msGold++;
                     if(comp.type==='msl'&&r.rank===1) stats[r.name].mslGold++;
                 }
-                if(r.name) ['s1','s2','s3','s4'].forEach(f=>checkDist(r.name,r[f],comp.loc));
-                if(r.name2) ['s1_b','s2_b','s3_b','s4_b'].forEach(f=>checkDist(r.name2,r[f],comp.loc));
+                if(r.name) ['s1','s2','s3','s4'].forEach(f=>checkDist(r.name,recordDist(r,f),comp.loc));
+                if(r.name2) ['s1_b','s2_b','s3_b','s4_b'].forEach(f=>checkDist(r.name2,recordDist(r,f),comp.loc));
             });
         }
         globalSkoczkowie.forEach(j => {
@@ -2516,7 +2667,7 @@ body.io-active .container{max-width:1400px}
             Object.values(allR[cid]||{}).forEach(r => {
                 if(!r || r.status) return;
                 const checkJ = (name, fields) => fields.forEach(f => {
-                    const v = parseFloat(r[f]);
+                    const v = recordDist(r, f) ?? NaN;
                     if(!isNaN(v) && v>0 && (!hillRecords[comp.loc] || v>hillRecords[comp.loc].dist)) hillRecords[comp.loc] = {dist:v, jumper:name};
                 });
                 if(r.name) checkJ(r.name,['s1','s2','s3','s4']);
@@ -2675,7 +2826,7 @@ body.io-active .container{max-width:1400px}
                 if(r.status) return;
                 jumpFieldsOf(c.type, r).forEach(([nf, fs]) => {
                     if(r[nf] !== name) return;
-                    fs.forEach(f => { const d = parseFloat(r[f]); if(!isNaN(d) && d > 0) { jumps++; sumD += d; if(!longest || d > longest.dist) longest = {dist:d, loc:c.loc, date:c.date}; } });
+                    fs.forEach(f => { const d = recordDist(r, f); if(d !== null) { jumps++; sumD += d; if(!longest || d > longest.dist) longest = {dist:d, loc:c.loc, date:c.date}; } });
                 });
             });
             if(c.type === 'konkurs') { const me = ranked.find(r => r.name === name && r.rank < 9999); if(me) res.push({date:c.date||'', loc:c.loc||'', type:c.type, rank:me.rank, cid:c.id}); }
@@ -2699,7 +2850,7 @@ body.io-active .container{max-width:1400px}
         const wins = res.filter(r => r.rank===1).length, pods = res.filter(r => r.rank<=3).length, top10 = res.filter(r => r.rank<=10).length;
         const avg = res.length ? (res.reduce((a,r) => a + r.rank, 0) / res.length).toFixed(1) : '—';
         const best = res.length ? Math.min(...res.map(r => r.rank)) : null;
-        const form = res.slice().sort((a,b) => a.date.localeCompare(b.date)).slice(-5);
+        const form = res.slice().sort((a,b) => cmpDate(a.date, b.date)).slice(-5);
         const hist = seasons.slice().reverse().map(z => { const c = j && z.kadry ? z.kadry[j._key] : null; return `<span class="kh-chip ${z._key===seasonKey?'on':''}" onclick="renderPlayerCard('${q(name)}','${q(z._key)}')" title="${esc(z.name)}">${c ? flagImg(c) : '<span class="kh-none">—</span>'}<span>${esc(z.name.replace(/^Sezon\s*/i,''))}</span></span>`; }).join('');
         const tile = (lbl, val, sub='') => `<div class="pc-tile"><span>${lbl}</span><b>${val}</b>${sub?`<small>${sub}</small>`:''}</div>`;
         box.innerHTML = `
@@ -2772,7 +2923,7 @@ body.io-active .container{max-width:1400px}
         const st = {[A]:mk(), [B]:mk()}, shared = [];
         seasons.forEach(z => compsOfSeason(z, allC).forEach(c => {
             const ranked = getRanks(rowsOf(allR, c.id));
-            ranked.forEach(r => { if(r.status) return; jumpFieldsOf(c.type, r).forEach(([nf, fs]) => { const who = r[nf]; if(who !== A && who !== B) return; fs.forEach(f => { const d = parseFloat(r[f]); if(!isNaN(d) && d > st[who].pb) { st[who].pb = d; st[who].pbWhere = c.loc||''; } }); }); });
+            ranked.forEach(r => { if(r.status) return; jumpFieldsOf(c.type, r).forEach(([nf, fs]) => { const who = r[nf]; if(who !== A && who !== B) return; fs.forEach(f => { const d = recordDist(r, f) ?? NaN; if(!isNaN(d) && d > st[who].pb) { st[who].pb = d; st[who].pbWhere = c.loc||''; } }); }); });
             if(!INDIV_TYPES.includes(c.type)) return;
             const ra = ranked.find(r => r.name === A && r.rank < 9999), rb = ranked.find(r => r.name === B && r.rank < 9999);
             [[A, ra], [B, rb]].forEach(([n, r]) => {
@@ -2794,7 +2945,7 @@ body.io-active .container{max-width:1400px}
             ['Tytuły w klasyfikacjach', titles(A), titles(B), 'hi'],
         ];
         const card = n => { const j = jumperByName(n); const nat = j ? latestNationOf(j._key) : null; return `<div class="h2h-p">${nat ? flagImg(nat,'flag flag-lg') : ''}<a class="plink h2h-name" onclick="openProfile('${q(n)}')">${esc(n)}</a><span class="nat-code" style="margin:0;">${nat ? esc(NAT[nat].name) : ''}${j && j.nr ? ' · #'+esc(j.nr) : ''}</span></div>`; };
-        shared.sort((a,b) => b.date.localeCompare(a.date));
+        shared.sort((a,b) => cmpDate(b.date, a.date));
         const list = _h2hExp ? shared : shared.slice(0, 10);
         box.innerHTML = `
         <div class="h2h-hero">
@@ -2837,7 +2988,7 @@ body.io-active .container{max-width:1400px}
             const ranked = getRanks(rows);
             ranked.forEach(r => {
                 if(r.status) return;
-                jumpFieldsOf(c.type, r).forEach(([nf, fs]) => { const who = r[nf]; if(!who || who==='Wybierz...') return; fs.forEach(f => { const d = parseFloat(r[f]); if(!isNaN(d) && d > 0) { const p = E(who); p.jumps++; p.sumD += d; allJumps++; if(d > p.longest) p.longest = d; if(!longest || d > longest.dist) longest = {dist:d, name:who, loc:c.loc, date:c.date}; } }); });
+                jumpFieldsOf(c.type, r).forEach(([nf, fs]) => { const who = r[nf]; if(!who || who==='Wybierz...') return; fs.forEach(f => { const d = recordDist(r, f); if(d !== null) { const p = E(who); p.jumps++; p.sumD += d; allJumps++; if(d > p.longest) p.longest = d; if(!longest || d > longest.dist) longest = {dist:d, name:who, loc:c.loc, date:c.date}; } }); });
                 if(!r.name || r.name==='Wybierz...') return;
                 if(c.type === 'konkurs') { const p = E(r.name); p.starts++; p.sumRank += r.rank; p.best = p.best===null ? r.rank : Math.min(p.best, r.rank); if(r.rank===1) p.wins++; if(r.rank<=3) p.pods++; if(r.rank<=10) p.top10++; }
                 if(c.type === 'kwali') { const p = E(r.name); p.kw++; if(r.rank <= (c.qLimit||30)) p.kwQ++; }
@@ -2899,11 +3050,13 @@ body.io-active .container{max-width:1400px}
         const kadry = sez.kadry || {};
         const comps = compsOfSeason(sez, allC);
         const played = comps.filter(c => rowsOf(allR, c.id).some(r => (parseFloat(r.total)||0) > 0));
-        const last = played.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'')).pop();
+        const last = played.slice().sort((a,b) => cmpDate(a.date, b.date)).pop();
         const unplayed = comps.filter(c => !played.includes(c));
-        const next = unplayed.find(c => (c.date||'') >= todayStr()) || unplayed[0];
+        const nowKey = dateKey(todayStr());
+        const unplayedSorted = unplayed.slice().sort((a,b) => cmpDate(a.date, b.date));
+        const next = unplayedSorted.find(c => dateKey(c.date).slice(0,10) >= nowKey.slice(0,10)) || unplayedSorted[unplayedSorted.length-1];
         let longest = null;
-        played.forEach(c => rowsOf(allR, c.id).forEach(r => { if(r.status) return; jumpFieldsOf(c.type, r).forEach(([nf, fs]) => fs.forEach(f => { const d = parseFloat(r[f]); if(r[nf] && !isNaN(d) && (!longest || d > longest.dist)) longest = {dist:d, name:r[nf], loc:c.loc, date:c.date}; })); }));
+        played.forEach(c => rowsOf(allR, c.id).forEach(r => { if(r.status) return; jumpFieldsOf(c.type, r).forEach(([nf, fs]) => fs.forEach(f => { const d = recordDist(r, f); if(r[nf] && d !== null && (!longest || d > longest.dist)) longest = {dist:d, name:r[nf], loc:c.loc, date:c.date}; })); }));
         const gid = mainFisGid(); let F = [];
         if(gid) F = (await getStandingFull(gid, sez._key)).final.filter(x => x.total > 0);
         let nc = null;
@@ -2917,11 +3070,11 @@ body.io-active .container{max-width:1400px}
                 <div class="news-link">Zobacz pełne wyniki →</div>`;
         }
         const card = (cls, lbl, body, onclick='') => `<div class="news-card ${cls}" ${onclick?`onclick="${onclick}"`:''}><div class="news-lbl">${lbl}</div>${body}</div>`;
-        const d = next && next.date ? daysUntil(next.date) : null;
+        const cd = next && next.date ? countdownTxt(next.date) : '';
         box.innerHTML = `<div class="news-head"><h2 style="margin:0;">📰 Co słychać – ${esc(sez.name)}</h2></div><div class="news-grid">
             ${card('news-big', '🏁 Ostatnie zawody', lastHtml, last ? `openCompFromHome('${q(sez._key)}','${q(last.id)}')` : '')}
             ${card('news-bib', '🟨 Lider Pucharu Świata', F[0] ? `<div class="news-title">${nm(nationIn(F[0].name, kadry), F[0].name, true)} ${_globalStandingsCache[gid]?.bib ? BIB_SVG : ''}</div><div class="news-meta">${F[0].total} pkt${F[1] ? ` · przewaga ${F[0].total - F[1].total} pkt nad ${esc(F[1].name)}` : ''}</div>` : '<div class="hill-empty">Brak punktów w klasyfikacji PŚ.</div>')}
-            ${card('news-next', '📅 Najbliższe zawody', next ? `<div class="news-title">${esc(next.loc||'?')}</div><div class="news-meta">${esc(next.date||'')} · ${TYPE_SHORT[next.type]||''}</div><div class="news-count">${d===null ? '' : d===0 ? 'DZIŚ!' : d===1 ? 'JUTRO' : d > 1 ? `za ${d} dni` : 'termin minął – czekamy na wyniki'}</div>` : '<div class="hill-empty">Brak zaplanowanych zawodów.</div>', next ? `openCompFromHome('${q(sez._key)}','${q(next.id)}')` : '')}
+            ${card('news-next', '📅 Najbliższe zawody', next ? `<div class="news-title">${esc(next.loc||'?')}</div><div class="news-meta">${esc(next.date||'')} · ${TYPE_SHORT[next.type]||''}</div>${cd ? `<div class="news-count ${cd.startsWith('termin') ? 'late' : ''}">${cd}</div>` : ''}` : '<div class="hill-empty">Brak zaplanowanych zawodów.</div>', next ? `openCompFromHome('${q(sez._key)}','${q(next.id)}')` : '')}
             ${card('news-rec', '🚀 Najdłuższy skok sezonu', longest ? `<div class="news-title">${longest.dist.toFixed(1)} m</div><div class="news-meta">${nm(nationIn(longest.name, kadry), longest.name, true)} · ${esc(longest.loc||'')}</div>` : '<div class="hill-empty">Brak skoków.</div>')}
             ${nc ? card('news-nc', '🌍 Puchar Narodów', `<div class="news-title">${flagImg(nc[0].code)} ${esc(nc[0].name)}</div><div class="news-meta">${nc[0].total} pkt${nc[1] ? ` · 2. ${esc(nc[1].name)} (${nc[1].total})` : ''}</div>`, "showPage('page-nations')") : ''}
         </div>`;
