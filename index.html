@@ -2,7 +2,12 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a5b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skoki KoGaMa">
 <title>Skoki Narciarskie KoGaMa – Sezon 2026/27</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,600;0,700;0,800;1,800&family=Montserrat:wght@400;600;700;800&family=Roboto+Condensed:ital,wght@0,400;0,700;1,700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
@@ -538,6 +543,136 @@ body.io-active .container{max-width:1400px}
     body.is-admin .home-grid{grid-template-columns:1fr}
     .theme-wc #current-comp-title{font-size:1.4rem}
 }
+
+/* =========================================================
+   WERSJA NA TELEFON
+   ========================================================= */
+.th-strata{}
+@media (max-width: 760px){
+    body{font-size:14px}
+    .admin-bar{padding:6px 10px;font-size:.72rem}
+    #user-info{display:none!important}
+    #auth-btn{padding:5px 12px;font-size:.66rem}
+    nav{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:6px;gap:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    nav::-webkit-scrollbar{display:none}
+    nav button{white-space:nowrap;padding:9px 11px;font-size:.72rem;flex-shrink:0}
+    header.hero{padding:22px 14px 44px}
+    .hero h1{font-size:1.55rem;margin:8px 0 4px}
+    .hero p{font-size:.66rem;letter-spacing:2px}
+    .hero-kicker{font-size:.6rem}
+    .hero-mtn{height:40px}
+    .container{padding:14px 10px}
+    h2{font-size:1.25rem}
+    h3{font-size:1rem}
+    .card{padding:12px;border-radius:12px}
+    .btn{padding:9px 12px;font-size:.8rem}
+    .btn-add{margin-bottom:10px}
+    input,select,.search-input{font-size:16px}   /* bez auto-zoomu na iPhonie */
+    .login-box{width:92%}
+    .two-col,.home-grid,body.is-admin .home-grid{grid-template-columns:1fr!important}
+    .tiles{grid-template-columns:1fr 1fr;gap:10px}
+    .tile{padding:16px 12px}.tile h3{font-size:1.05rem}.tile p{display:none}.tile .ico{font-size:1.6rem}
+    .season-card{flex-wrap:wrap}.season-name{font-size:1.1rem}
+    .row-card{flex-wrap:wrap}
+    th,td{padding:7px 5px;font-size:.8rem}
+    th{font-size:.66rem;letter-spacing:.3px}
+    /* tabele, które się nie mieszczą -> przewijanie w bok */
+    #page-skoczkowie table,#page-nations table,.ss-table,.hill-table,#page-profile table,#page-galeria table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -10px;padding:0 10px}
+    .tscroll table.t-wide{min-width:560px}
+    body.is-admin #page-calendar .tscroll table.t-wide{min-width:720px}
+    /* newsy */
+    .news-grid{grid-template-columns:1fr!important;gap:10px}
+    .news-big{grid-column:auto!important}
+    .news-big .news-title{font-size:1.5rem}
+    /* wyniki – widz: zwięzły widok (miejsce, zawodnik, odległość i nota z każdej serii, nota łączna) */
+    #results-table-wrapper{margin:0 -4px}
+    body:not(.is-admin) table.res-table{table-layout:auto}
+    body:not(.is-admin) .res-table .cell-style,body:not(.is-admin) .res-table .cell-gate,body:not(.is-admin) .res-table .th-sub,
+    body:not(.is-admin) .res-table .strata-cell,body:not(.is-admin) .res-table .th-strata{display:none}
+    body:not(.is-admin) .res-table .col-name{width:auto}
+    .res-table .nat-code{display:none}
+    .res-table .flag{width:20px;height:13px;margin-right:4px}
+    .res-table td.name-cell{font-size:.82rem}
+    .res-table td.total-cell{font-size:.9rem}
+    td.cell-note{font-size:.8rem}
+    .col-rank{width:32px}.col-score{width:auto}.col-total{width:56px}.col-note{width:auto}
+    .comp-head{padding:12px 14px}
+    #current-comp-title{font-size:1.4rem}
+    .comp-meta{font-size:.75rem}
+    .live-info{font-size:.85rem;padding:10px 12px}
+    .admin-panel{flex-direction:column;align-items:flex-start;gap:10px}
+    .standings-checks label{display:inline-block;margin:3px 10px 3px 0}
+    .sort-box{flex-wrap:wrap}
+    .scoring-info{font-size:.75rem}
+    /* drużyny / duety */
+    .team-card{padding:10px}
+    .team-name{font-size:1rem}.team-total{font-size:1.25rem}
+    .team-rank{width:30px;height:30px;font-size:.9rem}
+    body:not(.is-admin) table.sub-table .cell-style,body:not(.is-admin) table.sub-table .cell-gate,body:not(.is-admin) table.sub-table .th-sub{display:none}
+    /* motyw TV na telefonie */
+    .theme-wc{padding:16px 10px 24px;border-left-width:3px;border-right-width:3px;margin-left:-4px;margin-right:-4px}
+    .theme-wc::after{width:160px;height:160px;top:-40px;right:-30px}
+    .theme-wc .wc-logo{margin-bottom:12px}.theme-wc .wc-logo .txt{font-size:.7rem}.theme-wc .wc-logo .mark{font-size:1rem}
+    .theme-wc #current-comp-title{font-size:1.6rem}
+    .theme-wc .comp-meta{font-size:.9rem}
+    .theme-wc .wc-standings-label{font-size:.8rem}
+    .theme-wc td{font-size:.85rem;padding:6px 3px}
+    .theme-wc td.rank-cell{font-size:.95rem;padding-left:6px}
+    .theme-wc td.name-cell{font-size:.88rem}
+    .theme-wc td.total-cell{font-size:.95rem;padding-right:6px}
+    .theme-wc .flag{width:22px;height:15px;margin-right:6px}
+    .theme-wc .live-info{font-size:.85rem}
+    /* karta zawodnika / porównanie / reszta */
+    .player-card{padding:16px 14px}
+    .pc-flag{width:56px;height:38px}
+    .pc-name{font-size:1.45rem!important}
+    .pc-season{align-items:flex-start;width:100%}.pc-season select{width:100%}
+    .pc-tiles{grid-template-columns:1fr 1fr!important;gap:8px}
+    .pc-tile b{font-size:1.35rem}
+    .pc-flagbg{width:260px;height:180px}
+    .pc-rename{position:static;margin-top:12px}
+    .h2h-pick select{min-width:0;width:100%;flex:1 1 100%}
+    .h2h-hero{grid-template-columns:1fr!important;padding:16px}
+    .h2h-num{font-size:2.6rem}
+    .h2h-row{grid-template-columns:62px 1fr 62px!important}
+    .h2h-v{font-size:1.05rem}.h2h-v.win{font-size:1.2rem}
+    .event-grid{grid-template-columns:1fr 1fr;gap:10px}
+    .hill-grid,.nation-grid,.nc-grid,.ss-grid{grid-template-columns:1fr}
+    .hill-hero{padding:18px 14px}.hill-hero h1{font-size:1.6rem}
+    .hill-params div{min-width:0;flex:1 1 40%}
+    .hill-records,.hill-stats-grid{grid-template-columns:1fr}
+    .rec-dist{font-size:2.1rem}
+    .nc-podium{grid-template-columns:1fr}
+    .nc-pod{order:0!important}
+    .nc-toolbar{flex-direction:column;align-items:flex-start}
+    .sk-toolbar .search-input{min-width:0;flex:1 1 100%}
+    .kadry-toolbar{flex-direction:column;align-items:flex-start}
+    .seg button{padding:6px 10px;font-size:.72rem}
+    .chart-card{padding:10px}
+    .ch-legend{font-size:.72rem}
+    #prof-name{font-size:1.6rem}
+}
+@media (max-width: 400px){
+    .tiles{grid-template-columns:1fr}
+    .pc-tiles{grid-template-columns:1fr 1fr!important}
+}
+
+/* komórka łączona (odległość + nota serii) – tylko telefon, tryb widza */
+.cell-mobser,.th-mobser{display:none}
+@media (max-width: 760px){
+    body:not(.is-admin) td.cell-mobser,body:not(.is-admin) th.th-mobser{display:table-cell}
+    body:not(.is-admin) td[onblur^="calcRes"],body:not(.is-admin) th.th-dist,body:not(.is-admin) td.cell-note,body:not(.is-admin) th.col-note{display:none}
+    td.cell-mobser{line-height:1.1;white-space:nowrap}
+    td.cell-mobser b{display:block;font-size:.82rem}
+    td.cell-mobser small{display:block;font-size:.7rem;font-weight:700;color:#5b6478;margin-top:2px}
+    .theme-wc tr.pos-1 td.cell-mobser small{color:#eafff0}
+    .theme-io td.cell-mobser small{color:#7fe9ff}
+    body:not(.is-admin) table.sub-table{min-width:0}
+    body:not(.is-admin) table.sub-table td:first-child{min-width:0!important}
+    body:not(.is-admin) table.sub-table th:first-child{min-width:0!important}
+    .res-table .q-badge{font-size:.6rem;padding:0 3px;margin-left:3px}
+}
 </style>
 </head>
 <body>
@@ -612,7 +747,7 @@ body.io-active .container{max-width:1400px}
     <div id="page-skocznie" class="hidden">
         <h2>Baza Skoczni</h2>
         <div class="admin-only hidden card">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <input type="text" id="h-name-base" class="search-input" placeholder="Nazwa (np. Wisła)">
                 <input type="number" id="h-hs-val" class="search-input" placeholder="HS">
                 <input type="number" id="h-k-val" class="search-input" placeholder="K">
@@ -644,7 +779,7 @@ body.io-active .container{max-width:1400px}
             <button class="btn btn-add" onclick="addNewCompetitionDirectly()">+ DODAJ KONKURS</button>
             <button class="btn btn-add" style="background:#6a1b9a;" onclick="setSeasonScoringFIS()" title="Przelicznik metrów: normalna 2.0, duża 1.8, mamut 1.2 pkt/m">📐 Cały sezon na punktację FIS</button>
         </div>
-        <table><thead><tr><th style="width:130px;">Data</th><th>Rodzaj</th><th>Skocznia</th><th style="width:170px;">Akcja</th></tr></thead><tbody id="calendar-body"></tbody></table>
+        <div class="tscroll"><table class="t-wide"><thead><tr><th style="width:130px;">Data</th><th>Rodzaj</th><th>Skocznia</th><th style="width:170px;">Akcja</th></tr></thead><tbody id="calendar-body"></tbody></table></div>
     </div>
 
     <!-- WYNIKI -->
@@ -713,7 +848,7 @@ body.io-active .container{max-width:1400px}
             <table><thead><tr><th>Data</th><th>Miejsce</th><th>Poz.</th></tr></thead><tbody id="prof-history-10"></tbody><tbody id="prof-history-full" class="hidden"></tbody></table>
             <button class="btn" style="width:100%;" onclick="document.getElementById('prof-history-full').classList.toggle('hidden'); this.innerText=(this.innerText==='Pokaż więcej'?'Pokaż mniej':'Pokaż więcej')">Pokaż więcej</button>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
+        <div class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
             <div class="card"><h3>📊 Dominacja (Wygrane)</h3><div id="prof-hills-chart"></div></div>
             <div class="card"><h3>🎖️ Rekordy i Tytuły</h3><div id="prof-special-records"></div><h3 style="margin-top:16px;">🏔️ Moje Rekordy Skoczni</h3><div id="prof-rec-list" style="font-size:.85rem;"></div></div>
         </div>
@@ -746,7 +881,7 @@ body.io-active .container{max-width:1400px}
             </div>
             <div id="hof-active-tables" style="margin-top:10px;font-size:.9rem;">Aktywne: <span id="hof-tags"></span></div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
+        <div class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
             <div class="card">
                 <h3>🥇 Najwięcej Zwycięstw (PŚ)</h3>
                 <table><thead><tr><th style="width:60px;">Poz.</th><th>Zawodnik</th><th style="width:70px;">Suma</th></tr></thead><tbody id="body-hof-wins"></tbody></table>
@@ -764,7 +899,7 @@ body.io-active .container{max-width:1400px}
             <div class="card"><h4>✈️ Złota MŚL</h4><table><thead><tr><th>Poz.</th><th>Zawodnik</th><th>Suma</th></tr></thead><tbody id="body-hof-msl"></tbody></table></div>
         </div>
         <h3 style="text-align:center;margin-top:30px;">🏆 Klasyfikacje Końcowe (Tytuły)</h3>
-        <div id="hof-dynamic-titles" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;"></div>
+        <div id="hof-dynamic-titles" class="two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;"></div>
         <div class="card" style="margin-top:30px;">
             <h3 style="text-align:center;">🚀 Najdłuższe Loty (Rekordy Życiowe)</h3>
             <table>
@@ -872,7 +1007,7 @@ body.io-active .container{max-width:1400px}
             </div>
         </div>
         <div id="st-status-info" class="live-info hidden">Ten ranking został zakończony i zapisany.</div>
-        <table><thead><tr id="st-view-head"></tr></thead><tbody id="st-view-body"></tbody></table>
+        <div class="tscroll"><table class="t-wide"><thead><tr id="st-view-head"></tr></thead><tbody id="st-view-body"></tbody></table></div>
         <div id="st-note" style="font-size:.8rem;color:var(--muted);margin-bottom:16px;"></div>
         <div id="st-chart-wrap"></div>
     </div>
@@ -1095,7 +1230,9 @@ body.io-active .container{max-width:1400px}
         const n = jumpNote(r, d, st, g, _curCtx), fl = r['f_'+d];
         const badge = fl ? `<span class="fall-badge" title="${FALL_LABEL[fl]} – skok nie liczy się do rekordów">${fl}</span>` : '';
         const sel = isAdmin ? `<select class="fall-sel" title="Upadek (U) / podpórka (P) – skok nie liczy się do rekordów" onchange="setFall('${q(r.id)}','${d}',this.value)"><option value="">ok</option><option value="P" ${fl==='P'?'selected':''}>P</option><option value="U" ${fl==='U'?'selected':''}>U</option></select>` : '';
-        return `<td class="cell-note ${extraCls}"><span class="note-val">${n === null ? '—' : n.toFixed(1)}</span>${badge}${sel}</td>`;
+        const dv = distVal(r[d]);
+        return `<td class="cell-note ${extraCls}"><span class="note-val">${n === null ? '—' : n.toFixed(1)}</span>${badge}${sel}</td>`
+             + `<td class="cell-mobser"><b>${dv === null ? '—' : dv}${fl ? `<span class="fall-badge">${fl}</span>` : ''}</b><small>${n === null ? '' : n.toFixed(1)}</small></td>`;
     }
 
 
@@ -1151,6 +1288,7 @@ body.io-active .container{max-width:1400px}
         const j = jumperByName(name);
         db.ref(`wyniki/${activeCompId}/${rid}`).update({[field]: name, [jidField(field)]: j ? j._key : null});
         const l = document.getElementById(listId); if(l) l.style.display = 'none';
+        if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     };
     window.openList = function(id) {
         document.querySelectorAll('.suggestions-list').forEach(d => { if(d.id !== id) d.style.display = 'none'; });
@@ -2001,11 +2139,7 @@ body.io-active .container{max-width:1400px}
     function renderResultsNow() {
         if(!activeCompId || isHidden('page-results')) return;
         // nie przerysowuj, gdy admin właśnie wpisuje wartość w komórce
-        const ae = document.activeElement;
-        if(ae && ae.isContentEditable && document.getElementById('results-table-wrapper').contains(ae)) {
-            ae.addEventListener('blur', () => setTimeout(renderResultsNow, 50), {once:true});
-            return;
-        }
+        if(deferIfEditing(document.getElementById('results-table-wrapper'), renderResultsNow)) return;
         const wrapper = document.getElementById('results-table-wrapper');
         const qL = _compData.qLimit || 30;
         _curCtx = scoringCtx(_compData);
@@ -2051,14 +2185,14 @@ body.io-active .container{max-width:1400px}
         const hasSer2 = activeType!=='kwali' && activeType!=='trening';
         const edit = isAdmin ? 'contenteditable="true"' : '';
         const startMap = buildStartMap(rawData);
-        const serHead = n => `<th class="col-score">S${n}</th><th class="col-score th-sub">Styl S${n}</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr S${n}</th><th class="col-note">Nota S${n}</th>`;
+        const serHead = n => `<th class="col-score th-dist">S${n}</th><th class="col-score th-sub">Styl S${n}</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr S${n}</th><th class="col-note">Nota S${n}</th><th class="th-mobser">S${n}</th>`;
 
         let html = `<table class="res-table"><thead><tr>
             <th class="col-rank">Poz.</th><th class="col-name">Zawodnik</th>
             ${isAdmin?'<th class="col-order" style="font-size:.65rem;">Kol.</th>':''}
             ${isKO?'<th style="width:140px;">Para KO</th>':''}
             ${serHead(1)}${hasSer2?serHead(2):''}
-            <th class="col-score">Strata</th><th class="col-total">Nota</th>
+            <th class="col-score th-strata">Strata</th><th class="col-total">Nota</th>
             ${isAdmin?'<th class="col-action-wide"></th>':''}
         </tr></thead><tbody>`;
 
@@ -2091,8 +2225,8 @@ body.io-active .container{max-width:1400px}
         const edit = isAdmin ? 'contenteditable="true"' : '';
         const startMap = buildStartMap(rawData);
         let th = `<th class="col-rank">Poz.</th><th class="col-name" style="min-width:170px;">Zawodnik</th>${isAdmin?'<th class="col-order" style="font-size:.65rem;">Kol.</th>':''}`;
-        [1,2,3,4].forEach(n => th += `<th class="col-score">S${n}</th><th class="col-score th-sub">Styl</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th><th class="col-note">Nota S${n}</th>`);
-        th += `<th class="col-score">Strata</th><th class="col-total">Nota</th>${isAdmin?'<th class="col-action-wide"></th>':''}`;
+        [1,2,3,4].forEach(n => th += `<th class="col-score th-dist">S${n}</th><th class="col-score th-sub">Styl</th><th class="col-score th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th><th class="col-note">Nota S${n}</th><th class="th-mobser">S${n}</th>`);
+        th += `<th class="col-score th-strata">Strata</th><th class="col-total">Nota</th>${isAdmin?'<th class="col-action-wide"></th>':''}`;
         let html = `<table class="res-table" style="table-layout:auto;min-width:1000px;"><thead><tr>${th}</tr></thead><tbody>`;
         orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
@@ -2119,7 +2253,7 @@ body.io-active .container{max-width:1400px}
             {label:'S3', dA:'s3', sA:'style3', gA:'gate3', dB:'s3_b', sB:'style3_b', gB:'gate3_b'},
         ];
         let hdr = `<th style="text-align:left;min-width:170px;">Zawodnik</th>`;
-        series.forEach(sr => hdr += `<th>${sr.label} (m)</th><th class="th-sub">Styl</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th><th class="col-note">Nota ${sr.label}</th>`);
+        series.forEach(sr => hdr += `<th class="th-dist">${sr.label} (m)</th><th class="th-sub">Styl</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka<br>+wiatr</th><th class="col-note">Nota ${sr.label}</th><th class="th-mobser">${sr.label}</th>`);
         hdr += `<th>Suma</th>`;
 
         let html = '';
@@ -2180,6 +2314,7 @@ body.io-active .container{max-width:1400px}
 
             let rows = '';
             jumpers.forEach((j, ji) => {
+                if(!isAdmin && !r[j.n]) return;   // widz nie widzi pustych miejsc w składzie
                 const nm = isAdmin
                     ? `<div class="name-edit">${flagImg(nationOfName(r[j.n]))}${jumperPicker(r.id, j.n, r[j.n], `tj-${r.id}-${ji}`, r.nation||null, 'Skoczek '+(ji+1))}</div>`
                     : `<span class="jname">${flagImg(nationOfName(r[j.n]))}&nbsp;${esc(r[j.n]||'—')}</span>`;
@@ -2203,7 +2338,7 @@ body.io-active .container{max-width:1400px}
                     <div class="right"><span class="team-total">${totalTxt(r)}</span><span class="team-strata">${strata}</span>${statusSel(r)}${delBtn(r)}</div>
                 </div>
                 <div style="overflow-x:auto;"><table class="sub-table"><thead><tr>
-                    <th style="text-align:left;min-width:170px;">Zawodnik</th><th>S1 (m)</th><th class="th-sub">Styl S1</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S1</th><th class="col-note">Nota S1</th><th>S2 (m)</th><th class="th-sub">Styl S2</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S2</th><th class="col-note">Nota S2</th><th>Suma</th>
+                    <th style="text-align:left;min-width:170px;">Zawodnik</th><th class="th-dist">S1 (m)</th><th class="th-sub">Styl S1</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S1</th><th class="col-note">Nota S1</th><th class="th-mobser">S1</th><th class="th-dist">S2 (m)</th><th class="th-sub">Styl S2</th><th class="th-sub" title="Rekompensata za belkę i wiatr">Belka +wiatr S2</th><th class="col-note">Nota S2</th><th class="th-mobser">S2</th><th>Suma</th>
                 </tr></thead><tbody>${rows}</tbody></table></div>
             </div>`;
         });
@@ -2319,6 +2454,7 @@ body.io-active .container{max-width:1400px}
     // ============================================================
     function renderCalendar() {
         const b = document.getElementById('calendar-body'); if(!b) return;
+        if(deferIfEditing(b, renderCalendar)) return;
         const data = Object.values(calendarCache||{}).filter(c => c && c.id).sort((a,b)=>cmpDate(a.date, b.date));
         b.innerHTML = data.map(c => {
             const id = q(c.id), base = `kalendarze/${activeSeasonId}/${id}`;
@@ -2584,7 +2720,7 @@ body.io-active .container{max-width:1400px}
 
     function renderSkoczkowieList() {
         const b = document.getElementById('skoczkowie-list'); if(!b) return;
-        const qv = (document.getElementById('sk-search')?.value || '').trim().toUpperCase();
+        const qv = normTxt(document.getElementById('sk-search')?.value || '');
         const natSel = document.getElementById('sk-nat'), nf = natSel ? natSel.value : '';
         if(natSel) {
             const present = [...new Set(globalSkoczkowie.map(j => latestNationOf(j._key)).filter(Boolean))];
@@ -2593,7 +2729,7 @@ body.io-active .container{max-width:1400px}
         }
         const list = globalSkoczkowie.filter(sk => {
             const nat = latestNationOf(sk._key);
-            if(qv && !sk.name.toUpperCase().includes(qv) && !String(sk.nr||'').toUpperCase().includes(qv)) return false;
+            if(qv && !normTxt(sk.name).includes(qv) && !normTxt(sk.nr).includes(qv)) return false;
             if(nf === 'none') return !nat;
             return !nf || nat === nf;
         });
@@ -2645,12 +2781,32 @@ body.io-active .container{max-width:1400px}
     function updateManualPB(key, val) { if(key) db.ref('skoczkowie/'+key).update({manualPB:parseFloat(val)||0}); }
     function updateManualPBHill(key, val) { if(key) db.ref('skoczkowie/'+key).update({manualPBHill:val}); }
 
+    // normalizacja do wyszukiwania: bez wielkości liter i polskich/obcych znaków (ö -> o, ł -> l)
+    function normTxt(t) { return String(t||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
     window.filterLocalList = function(i, lId) {
-        const v = i.value.toUpperCase(); const l = document.getElementById(lId); if(!l) return;
+        const v = normTxt(i.value); const l = document.getElementById(lId); if(!l) return;
         l.style.display = 'block';
-        Array.from(l.children).forEach(d => { if(d.classList.contains('suggestion-item')) d.style.display = d.innerText.toUpperCase().includes(v) ? 'flex' : 'none'; });
+        let shown = 0;
+        Array.from(l.children).forEach(d => {
+            if(!d.classList.contains('suggestion-item')) return;
+            const ok = !v || normTxt(d.textContent).includes(v);
+            d.style.display = ok ? 'flex' : 'none'; if(ok) shown++;
+        });
+        let empty = l.querySelector('.suggestion-nomatch');
+        if(!shown && v) { if(!empty) { empty = document.createElement('div'); empty.className = 'suggestion-empty suggestion-nomatch'; empty.textContent = 'Brak wyników'; l.appendChild(empty); } empty.style.display = 'block'; }
+        else if(empty) empty.style.display = 'none';
     };
-    window.confirmHill = function(cId, n) { const h = globalHills.find(x => x.name === n); db.ref(`kalendarze/${activeSeasonId}/${cId}`).update({loc:n, hillId: h ? h._key : null}); };
+    // gdy ktoś pisze w polu / komórce, nie podmieniaj tabeli – przerysuj dopiero po wyjściu z pola
+    function deferIfEditing(container, fn) {
+        const ae = document.activeElement;
+        if(!ae || !container || !container.contains(ae)) return false;
+        if(!(ae.isContentEditable || ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.tagName === 'TEXTAREA')) return false;
+        if(!ae._deferRender) { ae._deferRender = true; ae.addEventListener('blur', () => { ae._deferRender = false; setTimeout(fn, 60); }, {once:true}); }
+        return true;
+    }
+    // kliknięcie w podpowiedź nie zabiera fokusu z pola (żeby lista nie znikała przed wyborem)
+    document.addEventListener('mousedown', e => { if(e.target.closest && e.target.closest('.suggestion-item')) e.preventDefault(); }, true);
+    window.confirmHill = function(cId, n) { const h = globalHills.find(x => x.name === n); db.ref(`kalendarze/${activeSeasonId}/${cId}`).update({loc:n, hillId: h ? h._key : null}); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
 
     document.addEventListener('click', e => {
         if(!e.target.classList.contains('search-input')) document.querySelectorAll('.suggestions-list').forEach(d => d.style.display='none');
@@ -3288,6 +3444,17 @@ body.io-active .container{max-width:1400px}
         _allCache = null;
         alert(`Zmieniono nazwę skoczni (zaktualizowano ${n} zawodów).`);
     }
+
+    // ikona na ekran główny telefonu (generowana, bez dodatkowych plików)
+    (function(){ try {
+        const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d');
+        const g = x.createLinearGradient(0,0,180,180); g.addColorStop(0,'#061533'); g.addColorStop(1,'#1450a8'); x.fillStyle = g; x.fillRect(0,0,180,180);
+        x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.moveTo(0,180); x.lineTo(0,120); x.lineTo(50,90); x.lineTo(90,120); x.lineTo(140,70); x.lineTo(180,100); x.lineTo(180,180); x.fill();
+        x.strokeStyle = '#ffd400'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(30,40); x.quadraticCurveTo(80,45,110,95); x.stroke();
+        x.fillStyle = '#fff'; x.font = 'italic 800 46px Arial'; x.textAlign = 'center'; x.fillText('SKI', 90, 160);
+        const url = c.toDataURL('image/png');
+        [['apple-touch-icon'],['icon']].forEach(([rel]) => { const l = document.createElement('link'); l.rel = rel; l.href = url; document.head.appendChild(l); });
+    } catch(e) {} })();
 </script>
 </body>
 </html>
