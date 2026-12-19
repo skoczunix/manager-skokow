@@ -1430,9 +1430,10 @@ body.io-active .container{max-width:1400px}
                 if(!NC_TYPES.includes(c.type)) return;
                 if(gid && c.standings && c.standings[gid] === false) return;
                 included = true;
-                const ranked = getRanks(rowsOf(allR, c.id).filter(x => (parseFloat(x.total)||0) > 0 || x.status));
+                // te same miejsca co w Pucharze Świata – nota 0,0 też się liczy, decyduje tylko limit Q
+                const ranked = getRanks(rowsOf(allR, c.id));
                 if(c.type === 'konkurs') ranked.forEach(r => {
-                    if(r.rank > 30) return;
+                    if(!r.name || r.name === 'Wybierz...' || r.rank > (c.qLimit||30)) return;
                     const code = nationIn(r.name, kadry); if(!code || !NAT[code]) return;
                     const pts = FIS_PTS[r.rank-1]||0, a = ensure(code);
                     a.total += pts; a.ind += pts; a.members[r.name] = (a.members[r.name]||0) + pts; medal(a, r.rank); if(r.rank===1) a.indW++;
@@ -1577,7 +1578,7 @@ body.io-active .container{max-width:1400px}
                 html += `<tr class="${posClass(s.pos)}"><td><b>${s.pos}</b></td><td>${moveHtml(s)}</td><td style="text-align:left;">${natTag(s.code)}<b>${esc(s.name)}</b></td><td style="font-size:.78rem;color:var(--muted);text-align:left;">${members||'—'}</td><td>${s.ind}</td><td>${s.team}</td><td style="color:var(--muted);">${s.pos===1?'---':(s.total-leaderTotal)}</td><td>${s.w}</td><td>${s.s}</td><td>${s.t}</td><td><b>${s.total}</b></td></tr>`;
             });
             b.innerHTML = html || `<tr><td colspan="11">Brak punktów. Przypisz skoczków do kadr i dodaj wyniki konkursów.</td></tr>`;
-            document.getElementById('st-note').innerHTML = 'Punktacja: konkursy indywidualne – punkty PŚ (miejsca 1–30) każdego zawodnika dla jego kraju · drużyny i duety – miejsca 1–8: 400 / 350 / 300 / 250 / 200 / 150 / 100 / 50. Nie liczą się: IO, MŚ, MŚL, kwalifikacje, treningi. Szczegóły w zakładce 🌍 PUCHAR NARODÓW.';
+            document.getElementById('st-note').innerHTML = 'Punktacja: konkursy indywidualne – punkty PŚ każdego zawodnika w limicie Q (jak w Pucharze Świata) dla jego kraju · drużyny i duety – miejsca 1–8: 400 / 350 / 300 / 250 / 200 / 150 / 100 / 50. Nie liczą się: IO, MŚ, MŚL, kwalifikacje, treningi. Szczegóły w zakładce 🌍 PUCHAR NARODÓW.';
         } else {
             const dec = gSt.type==='notes' ? 1 : 0;
             head.innerHTML = `<th style="width:58px;">Poz.</th>${mvTh}<th>Zawodnik</th><th style="width:90px;">Strata</th>${medals}<th style="width:100px;">Wynik</th>`;
