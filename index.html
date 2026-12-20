@@ -1,4 +1,4 @@
-\<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
@@ -3537,7 +3537,7 @@ body.io-active .container{max-width:1400px}
     // ============================================================
     // AUTO – automatyczne wpisywanie wyników z pliku gry (wyniki.json / wyniki.csv)
     // ============================================================
-    const AUTO = {on:false, timer:null, dir:null, comp:null, seasonId:null, lastSig:'', seen:new Set(), warned:new Set(), log:[], busy:false};
+    const AUTO = {on:false, timer:null, dir:null, comp:null, seasonId:null, lastSig:'', seen:new Set(), warned:new Set(), log:[], busy:false, events:[], evNr:0, canWrite:false, writeQ:Promise.resolve(), wt:null};
 
     function idb() { return new Promise((res, rej) => { const r = indexedDB.open('skoki-auto', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
     async function idbSet(k, v) { const d = await idb(); return new Promise(res => { const t = d.transaction('h','readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = res; }); }
@@ -3546,7 +3546,7 @@ body.io-active .container{max-width:1400px}
     async function autoPickFolder() {
         if(!window.showDirectoryPicker) return alert('Ta funkcja działa w Chrome lub Edge na komputerze.');
         try {
-            const dir = await window.showDirectoryPicker({id:'skoki-wyniki', mode:'read'});
+            const dir = await window.showDirectoryPicker({id:'skoki-wyniki', mode:'readwrite'});
             AUTO.dir = dir; await idbSet('dir', dir);
             autoLog('ok', `📁 Podłączono folder „${dir.name}”`);
         } catch(e) { if(e.name !== 'AbortError') alert('Nie udało się podłączyć folderu: ' + e.message); }
@@ -3555,10 +3555,12 @@ body.io-active .container{max-width:1400px}
     async function autoEnsureDir() {
         if(!AUTO.dir) AUTO.dir = await idbGet('dir').catch(() => null);
         if(!AUTO.dir) return false;
-        if(AUTO.dir.queryPermission && (await AUTO.dir.queryPermission({mode:'read'})) !== 'granted') {
-            if((await AUTO.dir.requestPermission({mode:'read'})) !== 'granted') return false;
-        }
-        return true;
+        AUTO.canWrite = false;
+        if(!AUTO.dir.queryPermission) { AUTO.canWrite = true; return true; }
+        // najpierw prosimy o odczyt + zapis (zapis potrzebny do komunikaty.json); jak odmówisz – działa sam odczyt
+        if((await AUTO.dir.queryPermission({mode:'readwrite'})) === 'granted' || (await AUTO.dir.requestPermission({mode:'readwrite'})) === 'granted') { AUTO.canWrite = true; return true; }
+        if((await AUTO.dir.queryPermission({mode:'read'})) === 'granted' || (await AUTO.dir.requestPermission({mode:'read'})) === 'granted') return true;
+        return false;
     }
     async function autoReadEntries() {
         let fh = null, type = 'json';
@@ -3580,6 +3582,27 @@ body.io-active .container{max-width:1400px}
         return {entries};
     }
     function autoKey(e) { return String(`${e.data||''}_${e.godzina||''}_${e.nr||''}_${nickNorm(e.skoczek)}`).replace(/[.#$\[\]\/\s:]/g, '_'); }
+    // ---- plik komunikaty.json / komunikaty.txt dla pluginu w grze
+    function plainMsg(m) { return String(m).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u23E9-\u23FF]/gu, '').replace(/→/g, '->').replace(/[„”]/g, '"').replace(/–/g, '-').replace(/…/g, '...').replace(/\s+/g, ' ').replace(/\(\s+/g, '(').trim(); }
+    function autoEvent(typ, kod, msg, extra = {}) {
+        const t = new Date();
+        AUTO.evNr++;
+        AUTO.events.push({nr: AUTO.evNr, data: `${t.getFullYear()}-${_p2(t.getMonth()+1)}-${_p2(t.getDate())}`, godzina: `${_p2(t.getHours())}:${_p2(t.getMinutes())}:${_p2(t.getSeconds())}`,
+            typ, kod, komunikat: plainMsg(msg), konkurs: AUTO.comp ? `${AUTO.comp.loc||''} ${AUTO.comp.date||''}`.trim() : '', ...extra});
+        AUTO.events = AUTO.events.slice(-100);
+        clearTimeout(AUTO.wt);
+        AUTO.wt = setTimeout(() => { AUTO.writeQ = AUTO.writeQ.then(autoWriteFiles).catch(err => { if(!AUTO.warned.has('wfail')) { AUTO.warned.add('wfail'); autoLog('warn', '⚠️ Nie mogę zapisać komunikaty.json: ' + err.message); } }); }, 150);
+    }
+    async function autoWriteFiles() {
+        if(!AUTO.dir || !AUTO.canWrite) return;
+        const json = JSON.stringify(AUTO.events, null, 2);
+        const txt = AUTO.events.map(e => `[${e.godzina}] ${e.typ === 'ostrzezenie' ? 'UWAGA' : e.typ === 'info' ? 'INFO' : 'OK'}: ${e.komunikat}`).join('\r\n') + '\r\n';
+        for(const [n, c] of [['komunikaty.json', json], ['komunikaty.txt', txt]]) {
+            const fh = await AUTO.dir.getFileHandle(n, {create:true});
+            const w = await fh.createWritable(); await w.write(c); await w.close();
+        }
+        AUTO.warned.delete('wfail');
+    }
     function autoLog(kind, msg) {
         const t = new Date(); AUTO.log.unshift({kind, msg, t:`${_p2(t.getHours())}:${_p2(t.getMinutes())}:${_p2(t.getSeconds())}`});
         AUTO.log = AUTO.log.slice(0, 40); renderAutoPanel();
@@ -3595,25 +3618,25 @@ body.io-active .container{max-width:1400px}
         const key = autoKey(e);
         const c = AUTO.comp, cid = c.id;
         const j = jumperByNick(e.skoczek);
-        if(!j) return {fail:`❓ Nieznany nick „${e.skoczek}” – dodaj go w profilu zawodnika (🎮 Nicki w KoGaMie)`};
+        if(!j) return {kod:'NIEZNANY_NICK', fail:`❓ Nieznany nick „${e.skoczek}” – dodaj go w profilu zawodnika (🎮 Nicki w KoGaMie)`};
         const rows = (await db.ref('wyniki/'+cid).once('value')).val() || {};
         const fields = c.type === 'druzyny' ? ['name','name2','name3','name4'] : c.type === 'duety' ? ['name','name2'] : ['name'];
         let rid = null, nf = null;
         for(const [k, r] of Object.entries(rows)) { if(!r) continue; const f = fields.find(f => r[f] === j.name || (r[f.replace('name','jid')||'jid'] === j._key)); if(f) { rid = k; nf = f; break; } }
-        if(!rid) return {fail:`⚠️ ${j.name} (nick „${e.skoczek}”) nie ma na liście tego konkursu`};
+        if(!rid) return {kod:'BRAK_NA_LISCIE', zawodnik:j.name, fail:`⚠️ ${j.name} (nick „${e.skoczek}”) nie ma na liście tego konkursu`};
         const row = rows[rid];
-        if(row.status) return {fail:`⚠️ ${j.name} ma status ${row.status} – skok pominięty`};
+        if(row.status) return {kod:'STATUS_'+row.status, zawodnik:j.name, fail:`⚠️ ${j.name} ma status ${row.status} – skok pominięty`};
         const def = slotDefs(c.type, nf).find(d => distVal(row[d.d]) === null);
-        if(!def) return {fail:`⚠️ ${j.name} ma już wypełnione wszystkie serie – skok ${e.odleglosc} m pominięty`};
+        if(!def) return {kod:'SERIE_PELNE', zawodnik:j.name, fail:`⚠️ ${j.name} ma już wypełnione wszystkie serie – skok ${e.odleglosc} m pominięty`};
         const dist = parseFloat(String(e.odleglosc).replace(',','.'));
-        if(isNaN(dist)) return {fail:`⚠️ Zła odległość „${e.odleglosc}” dla ${j.name}`};
+        if(isNaN(dist)) return {kod:'ZLA_ODLEGLOSC', zawodnik:j.name, fail:`⚠️ Zła odległość „${e.odleglosc}” dla ${j.name}`};
         const upd = {[def.d]: dist, [def.st]: parseFloat(String(e.noty ?? 0).replace(',','.')) || 0, [def.g]: parseFloat(String(e.wiatr ?? 0).replace(',','.')) || 0};
         const merged = {...row, ...upd};
         upd.total = computeTotal(merged, c.type, scoringCtx(c));
         await db.ref(`wyniki/${cid}/${rid}`).update(upd);
         await db.ref(`kalendarze/${AUTO.seasonId}/${cid}/autoImported/${key}`).set(true);
         const note = jumpNote(merged, def.d, def.st, def.g, scoringCtx(c));
-        return {ok:`✅ ${j.name} – seria ${def.d[1]}: ${dist} m, styl ${upd[def.st]}, belka/wiatr ${upd[def.g]} → nota ${note === null ? '—' : note.toFixed(1)}`, rid};
+        return {kod:'ZAPISANO', zawodnik:j.name, seria:+def.d[1], nota: note === null ? null : +note.toFixed(1), ok:`✅ ${j.name} – seria ${def.d[1]}: ${dist} m, styl ${upd[def.st]}, belka/wiatr ${upd[def.g]} → nota ${note === null ? '—' : note.toFixed(1)}`, rid};
     }
     async function autoTick(force) {
         if(!AUTO.on || AUTO.busy) return;
@@ -3630,8 +3653,9 @@ body.io-active .container{max-width:1400px}
                 if(AUTO.seen.has(key)) continue;
                 if(AUTO.warned.has(key) && !force) continue;
                 const res = await autoProcessEntry(e);
-                if(res.ok) { AUTO.seen.add(key); AUTO.warned.delete(key); autoLog('ok', res.ok); wrote = true; }
-                else { AUTO.warned.add(key); autoLog('warn', res.fail); }
+                const ex = {skoczek: e.skoczek, zawodnik: res.zawodnik || null, odleglosc: parseFloat(e.odleglosc) || null, wynik_nr: e.nr ?? null};
+                if(res.ok) { const again = AUTO.warned.has(key); AUTO.seen.add(key); AUTO.warned.delete(key); autoLog('ok', res.ok + (again ? ' (ponownie)' : '')); autoEvent('ok', res.kod, res.ok + (again ? ' (ponownie)' : ''), {...ex, seria: res.seria, nota: res.nota}); wrote = true; }
+                else { AUTO.warned.add(key); autoLog('warn', res.fail); autoEvent('ostrzezenie', res.kod, res.fail, ex); }
             }
             if(wrote) setTimeout(autoUpdateToBeat, 600);
         } catch(err) { autoLog('warn', '⚠️ Błąd odczytu: ' + err.message); }
@@ -3664,7 +3688,10 @@ body.io-active .container{max-width:1400px}
         if(r.error) { alert(r.error); return; }
         (r.entries || []).forEach(e => e && e.skoczek && AUTO.seen.add(autoKey(e)));
         AUTO.on = true;
-        autoLog('ok', `🟢 AUTO ON – ${AUTO.comp.loc} ${AUTO.comp.date}. Pominięto ${(r.entries||[]).length} wcześniejszych wpisów, czekam na nowe skoki…`);
+        AUTO.events = []; AUTO.evNr = 0;
+        const onMsg = `🟢 AUTO ON – ${AUTO.comp.loc} ${AUTO.comp.date}. Pominięto ${(r.entries||[]).length} wcześniejszych wpisów, czekam na nowe skoki…`;
+        autoLog('ok', onMsg); autoEvent('info', 'AUTO_ON', onMsg);
+        if(!AUTO.canWrite) autoLog('warn', '⚠️ Brak zgody na zapis w folderze – komunikaty.json nie będzie tworzony (kliknij 📁 i zezwól na edycję).');
         // zegar w osobnym wątku (Web Worker) – działa co 1 s także wtedy, gdy karta jest w tle, a Ty grasz
         try {
             const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),1000)'], {type:'text/javascript'})));
@@ -3675,7 +3702,7 @@ body.io-active .container{max-width:1400px}
     function autoBeforeUnload(e) { if(AUTO.on) { e.preventDefault(); e.returnValue = ''; } }
     function autoStop() {
         if(AUTO.timer && AUTO.timer.terminate) AUTO.timer.terminate(); else clearInterval(AUTO.timer); AUTO.timer = null;
-        if(AUTO.on) autoLog('ok', '⏹ AUTO OFF');
+        if(AUTO.on) { autoLog('ok', '⏹ AUTO OFF'); autoEvent('info', 'AUTO_OFF', 'AUTO OFF'); }
         AUTO.on = false; window.removeEventListener('beforeunload', autoBeforeUnload);
         renderAutoPanel();
     }
@@ -3689,6 +3716,7 @@ body.io-active .container{max-width:1400px}
             <div class="auto-head">
                 <button class="btn" onclick="autoPickFolder()">📁 ${AUTO.dir ? 'Folder: ' + esc(AUTO.dir.name) : 'Podłącz folder'}</button>
                 <button class="btn auto-btn ${AUTO.on ? 'on' : ''}" onclick="autoToggle()">${AUTO.on ? '⏹ AUTO OFF' : '▶ AUTO ON'}</button>
+                ${AUTO.on ? `<span class="badge ${AUTO.canWrite ? 'green' : 'orange'}" title="Plik z komunikatami dla gry, w tym samym folderze co wyniki.json">${AUTO.canWrite ? '📝 komunikaty.json ✓' : '📝 bez zapisu'}</span>` : ''}
                 <span class="auto-status ${AUTO.on ? 'on' : ''}">${AUTO.on ? `<i></i> ${other ? `AUTO wpisuje do: ${esc(AUTO.comp.loc)} ${esc(AUTO.comp.date)}` : 'Czekam na skoki (odświeżanie co 1 s)'}` : 'AUTO wyłączone'}</span>
                 ${AUTO.on && AUTO.log.some(l => l.kind === 'warn') ? `<button class="btn" style="padding:5px 10px;" onclick="autoRetry()" title="Spróbuj jeszcze raz wpisać pominięte skoki (np. po dodaniu nicku)">🔁 Ponów pominięte</button>` : ''}
             </div>
