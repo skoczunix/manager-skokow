@@ -705,6 +705,15 @@ body.io-active .container{max-width:1400px}
 .pk-item.sel{background:#e3f6ea;box-shadow:inset 4px 0 0 #1fc24a}
 .pk-none{padding:12px;font-size:.85rem;color:#a15c00;font-weight:700}
 .pk-foot{display:flex;justify-content:space-between;gap:8px;background:#f4f7fb;border-top:1px solid #e3e9f2;padding:5px 10px;font-size:.68rem;font-weight:600;color:#6b7a90}
+
+/* KALENDARZ – wybór daty */
+.th-date{width:130px}
+body.is-admin .th-date{width:190px}
+.date-edit{display:flex;flex-direction:column;gap:5px}
+.date-edit input{width:100%;font-weight:700;cursor:pointer}
+.date-edit small{color:#a15c00;font-size:.7rem}
+@keyframes rowNew{from{background:#fff3a8}to{background:transparent}}
+tr.row-new td{animation:rowNew 2.5s ease-out}
 </style>
 </head>
 <body>
@@ -713,7 +722,7 @@ body.io-active .container{max-width:1400px}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v39</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v40</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -811,7 +820,7 @@ body.io-active .container{max-width:1400px}
             <button class="btn btn-add" onclick="addNewCompetitionDirectly()">+ DODAJ KONKURS</button>
             <button class="btn btn-add" style="background:#6a1b9a;" onclick="setSeasonScoringFIS()" title="Przelicznik metrów: normalna 2.0, duża 1.8, mamut 1.2 pkt/m">📐 Cały sezon na punktację FIS</button>
         </div>
-        <div class="tscroll"><table class="t-wide"><thead><tr><th style="width:130px;">Data</th><th>Rodzaj</th><th>Skocznia</th><th style="width:170px;">Akcja</th></tr></thead><tbody id="calendar-body"></tbody></table></div>
+        <div class="tscroll"><table class="t-wide"><thead><tr><th class="th-date">Data</th><th>Rodzaj</th><th>Skocznia</th><th style="width:170px;">Akcja</th></tr></thead><tbody id="calendar-body"></tbody></table></div>
     </div>
 
     <!-- WYNIKI -->
@@ -1837,11 +1846,40 @@ body.io-active .container{max-width:1400px}
     // ============================================================
     // DODAWANIE
     // ============================================================
+    // data zapisywana jak dotąd: DD-MM-RRRR (opcjonalnie GG:MM)
+    function fmtCompDate(y, mo, d, time) { return `${_p2(d)}-${_p2(mo)}-${y}${time ? ' ' + time : ''}`; }
+    // nowy konkurs: dzień po ostatnim w kalendarzu (nie wcześniej niż dziś), więc zawsze ląduje na dole
+    function nextCompDate() {
+        const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const last = Object.values(calendarCache||{}).filter(c => c && c.id && parseDate(c.date)).sort((a,b) => cmpDate(a.date, b.date)).pop();
+        let dt = today, time = '';
+        if(last) {
+            const p = parseDate(last.date), after = new Date(p.y, p.mo - 1, p.d + 1);
+            if(after > dt) dt = after;
+            if(p.h != null) time = `${_p2(p.h)}:${_p2(p.mi)}`;
+        }
+        return fmtCompDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate(), time);
+    }
     function addNewCompetitionDirectly() {
         if(!activeSeasonId) return alert("Błąd: Otwórz sezon!");
-        const newRef = db.ref('kalendarze').child(activeSeasonId).push();
-        newRef.set({id:newRef.key, date:"2026-01-01", type:"konkurs", loc:"Wybierz...", qLimit:30, theme: activeRestricted() ? 'wc' : 'normal', scoring: seasonScoringDefault(allSeasons[activeSeasonKey])});
+        const newRef = db.ref('kalendarze').child(activeSeasonId).push(), key = newRef.key;
+        newRef.set({id:key, date:nextCompDate(), type:"konkurs", loc:"Wybierz...", qLimit:30, theme: activeRestricted() ? 'wc' : 'normal', scoring: seasonScoringDefault(allSeasons[activeSeasonKey])});
+        setTimeout(() => {
+            const row = document.querySelector(`#calendar-body tr[data-cid="${key}"]`); if(!row) return;
+            row.scrollIntoView({behavior:'smooth', block:'center'}); row.classList.add('row-new');
+        }, 120);
     }
+    // setTimeout: przy przeskoku miesiąc -> dzień pole na moment traci kursor i tabela przerysowałaby się w trakcie pisania
+    window.setCompDate = function(cid, el) { setTimeout(() => saveCompDate(cid, el), 0); };
+    function saveCompDate(cid, el) {
+        if(!isAdmin || !el.isConnected) return;
+        const td = el.closest('td'), dv = td.querySelector('input[type=date]').value, tv = td.querySelector('input[type=time]').value;
+        const m = dv.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if(!m || +m[1] < 2000) return;   // data w trakcie wpisywania
+        db.ref(`kalendarze/${activeSeasonId}/${cid}`).update({date: fmtCompDate(+m[1], +m[2], +m[3], tv)});
+        if(el._popup) el.blur();         // wybrane z kalendarza – od razu ułóż listę wg dat
+    }
+    window.openDatePopup = function(el) { el._popup = true; try { el.showPicker(); } catch(e) {} };
 
     function addHill() {
         const id = "h_"+Date.now(), hs = document.getElementById('h-hs-val').value;
@@ -2495,8 +2533,14 @@ body.io-active .container{max-width:1400px}
                 ${Object.entries(TYPE_SHORT).map(([k,v])=>`<option value="${k}" ${c.type===k?'selected':''}>${v}</option>`).join('')}</select>` : '';
             const typeBadge = `<span class="badge ${['ms','io','msl'].includes(c.type)?'red':(['kwali','trening'].includes(c.type)?'':'green')}">${TYPE_SHORT[c.type]||esc(c.type)}</span>`;
             const ncInfo = NC_TYPES.includes(c.type) ? '<span class="badge" title="Liczy się do Pucharu Narodów">🌍 PN</span>' : '';
-            return `<tr>
-                <td ${isAdmin?'contenteditable="true"':''} onblur="if(isAdmin) db.ref('${base}').update({date:this.innerText.trim()})">${esc(c.date)}</td>
+            const pd = parseDate(c.date);
+            const dateCell = isAdmin ? `<div class="date-edit">
+                    <input type="date" min="2000-01-01" max="2099-12-31" value="${pd ? `${pd.y}-${_p2(pd.mo)}-${_p2(pd.d)}` : ''}" title="Kliknij, żeby otworzyć kalendarz" onclick="openDatePopup(this)" onkeydown="this._popup=false" onchange="setCompDate('${id}',this)">
+                    <input type="time" value="${pd && pd.h != null ? `${_p2(pd.h)}:${_p2(pd.mi)}` : ''}" title="Godzina (możesz zostawić pustą)" onchange="setCompDate('${id}',this)">
+                    ${pd ? '' : `<small>Zapisane: ${esc(c.date||'brak')}</small>`}
+                </div>` : esc(c.date);
+            return `<tr data-cid="${esc(c.id)}">
+                <td>${dateCell}</td>
                 <td>${isAdmin ? typeSel : typeBadge}${ncInfo}
                     ${isAdmin ? `<br><label style="font-size:.8rem;"><input type="checkbox" ${c.isKO?'checked':''} onchange="db.ref('${base}').update({isKO:this.checked||null})"> 🥊 KO</label>` : (c.isKO?' <span class="badge orange">🥊 KO</span>':'')}
                     ${isAdmin ? '<br>'+themeSelect : ''}
@@ -2822,7 +2866,7 @@ body.io-active .container{max-width:1400px}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v39';
+    const PK_VER = 'v40';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
