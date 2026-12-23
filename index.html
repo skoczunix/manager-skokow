@@ -128,6 +128,7 @@ input:focus,select:focus{outline:none;border-color:var(--primary-2);box-shadow:0
 .suggestions-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #d5ddea;z-index:9999;max-height:230px;overflow-y:auto;display:none;text-align:left;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:8px}
 .suggestion-item{padding:8px 10px;cursor:pointer;border-bottom:1px solid #eef1f6;display:flex;align-items:center;gap:6px;font-size:.88rem;color:#0f1b33}
 .suggestion-item:hover{background:#eef3fb}
+.suggestion-item.best{box-shadow:inset 4px 0 0 #1fc24a}
 .suggestion-empty{padding:10px;font-size:.8rem;color:var(--muted)}
 .name-edit{display:flex;align-items:center;gap:6px}
 
@@ -690,6 +691,20 @@ body.io-active .container{max-width:1400px}
     body:not(.is-admin) table.sub-table th:first-child{min-width:0!important}
     .res-table .q-badge{font-size:.6rem;padding:0 3px;margin-left:3px}
 }
+
+.ver-tag{font-size:.68rem;font-weight:800;color:#8ea3c4;border:1px solid #2a3a5a;border-radius:999px;padding:1px 8px}
+.ver-mini{font-size:.65rem;opacity:.55;font-weight:700;text-transform:none}
+
+/* WYSZUKIWARKA */
+.pk-pop{position:fixed;z-index:20000;background:#fff;border:1px solid #c5cfdd;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.28);overflow:hidden;font-family:'Montserrat',sans-serif;color:#0f1b33}
+.pk-list{overflow-y:auto}
+.pk-item{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;font-weight:700;font-size:.9rem;border-bottom:1px solid #eef1f6}
+.pk-item span{overflow-wrap:anywhere}
+.pk-item .flag{width:28px;height:19px}
+.pk-item:hover{background:#eef3fb}
+.pk-item.sel{background:#e3f6ea;box-shadow:inset 4px 0 0 #1fc24a}
+.pk-none{padding:12px;font-size:.85rem;color:#a15c00;font-weight:700}
+.pk-foot{display:flex;justify-content:space-between;gap:8px;background:#f4f7fb;border-top:1px solid #e3e9f2;padding:5px 10px;font-size:.68rem;font-weight:600;color:#6b7a90}
 </style>
 </head>
 <body>
@@ -698,6 +713,7 @@ body.io-active .container{max-width:1400px}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v39</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -769,8 +785,7 @@ body.io-active .container{max-width:1400px}
                 <input type="number" id="h-hs-val" class="search-input" placeholder="HS">
                 <input type="number" id="h-k-val" class="search-input" placeholder="K">
                 <div class="dropdown-wrapper">
-                    <input type="text" id="h-rk-auth" class="search-input" placeholder="Rekordzista KoGaMa" oninput="filterLocalList(this,'suggestions-h-rk')">
-                    <div id="suggestions-h-rk" class="suggestions-list"></div>
+                    <input type="text" id="h-rk-auth" class="search-input pk" autocomplete="off" spellcheck="false" data-kind="record" placeholder="Rekordzista KoGaMa">
                 </div>
                 <input type="text" id="h-rk-dist" class="search-input" placeholder="Rekord KoGaMa (m)">
                 <input type="text" id="h-rr-auth" class="search-input" placeholder="Rekord realny – kto">
@@ -1297,23 +1312,14 @@ body.io-active .container{max-width:1400px}
     }
 
     function jumperPicker(rowId, field, value, listId, nationFilter, placeholder='Wybierz zawodnika') {
-        const list = selectableJumpers(nationFilter);
-        const items = list.map(sk => `<div class="suggestion-item" onclick="pickJumper('${q(rowId)}','${field}','${q(sk.name)}','${listId}')">${flagImg(seasonKadry[sk._key])}${esc(sk.name)}</div>`).join('')
-            || `<div class="suggestion-empty">Brak zawodników do wyboru – przypisz ich w zakładce „Kadry narodowe”.</div>`;
         const shown = (value && value !== 'Wybierz...') ? value : '';
-        return `<div class="dropdown-wrapper"><input type="text" class="search-input" value="${esc(shown)}" placeholder="${esc(placeholder)}" oninput="filterLocalList(this,'${listId}')" onfocus="openList('${listId}')"><div id="${listId}" class="suggestions-list">${items}</div></div>`;
+        return `<div class="dropdown-wrapper"><input type="text" class="search-input pk" autocomplete="off" spellcheck="false" data-kind="jumper" data-rid="${esc(rowId)}" data-field="${esc(field)}" data-nation="${esc(nationFilter||'')}" value="${esc(shown)}" placeholder="${esc(placeholder)}"></div>`;
     }
     window.pickJumper = function(rid, field, name, listId) {
         const j = jumperByName(name);
         db.ref(`wyniki/${activeCompId}/${rid}`).update({[field]: name, [jidField(field)]: j ? j._key : null});
-        const l = document.getElementById(listId); if(l) l.style.display = 'none';
-        if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if(!window._autoPick && document.activeElement && document.activeElement.blur) document.activeElement.blur();
     };
-    window.openList = function(id) {
-        document.querySelectorAll('.suggestions-list').forEach(d => { if(d.id !== id) d.style.display = 'none'; });
-        const l = document.getElementById(id); if(l) l.style.display = 'block';
-    };
-
     function nationSelect(rid, val) {
         return `<select class="nation-select" onchange="setRowNation('${q(rid)}',this.value)"><option value="">— reprezentacja —</option>${NATIONS.map(n => `<option value="${n.code}" ${val===n.code?'selected':''}>${n.code} · ${esc(n.name)}</option>`).join('')}</select>`;
     }
@@ -1878,8 +1884,6 @@ body.io-active .container{max-width:1400px}
                 </div>`;
             }).join('') || '<div class="card">Brak skoczni w bazie.</div>';
         }
-        const listDiv = document.getElementById('suggestions-h-rk');
-        if(listDiv) listDiv.innerHTML = globalSkoczkowie.map(sk=>`<div class="suggestion-item" onclick="document.getElementById('h-rk-auth').value='${q(sk.name)}'; this.parentElement.style.display='none'">${esc(sk.name)}</div>`).join('');
         if(_activeHillId && !isHidden('page-hill')) renderHillDetail();
     }
 
@@ -2168,7 +2172,7 @@ body.io-active .container{max-width:1400px}
         const rawData = [..._resData].sort((a,b)=>(a.startOrder||0)-(b.startOrder||0));
         const has = f => rawData.some(r => r[f] !== undefined && r[f] !== '-' && r[f] !== '' && !isNaN(parseFloat(r[f])));
         const stage = stageLabel(rawData, activeType);
-        document.getElementById('wc-label-l').innerHTML = `<b>Wyniki</b> / ${stage}`;
+        document.getElementById('wc-label-l').innerHTML = `<b>Wyniki</b> / ${stage}${isAdmin ? ` <small class="ver-mini">${document.querySelector('.ver-tag').textContent}</small>` : ''}`;
         if(activeType==='druzyny') renderTeamResults(wrapper, rawData, qL);
         else if(activeType==='duety') renderDuetResults(wrapper, rawData, qL);
         else if(activeType==='msl') renderMSLResults(wrapper, rawData, qL);
@@ -2480,7 +2484,7 @@ body.io-active .container{max-width:1400px}
         b.innerHTML = data.map(c => {
             const id = q(c.id), base = `kalendarze/${activeSeasonId}/${id}`;
             const locCell = isAdmin
-                ? `<div class="dropdown-wrapper"><input type="text" class="search-input" value="${esc(c.loc)}" oninput="filterLocalList(this,'list-h-${esc(c.id)}')" onfocus="openList('list-h-${esc(c.id)}')"><div id="list-h-${esc(c.id)}" class="suggestions-list">${globalHills.map(h=>`<div class="suggestion-item" onclick="confirmHill('${id}','${q(h.name)}')">${esc(h.name)}</div>`).join('')}</div></div>`
+                ? `<div class="dropdown-wrapper"><input type="text" class="search-input pk" autocomplete="off" spellcheck="false" data-kind="hill" data-rid="${esc(c.id)}" value="${esc(c.loc)}"></div>`
                 : `<b>${esc(c.loc)}</b>`;
             const theme = c.theme || 'normal';
             const themeSelect = isAdmin ? `<select style="font-size:.78rem;margin-top:5px;padding:4px;" onchange="db.ref('${base}').update({theme:this.value})">
@@ -2806,19 +2810,6 @@ body.io-active .container{max-width:1400px}
 
     // normalizacja do wyszukiwania: bez wielkości liter i polskich/obcych znaków (ö -> o, ł -> l)
     function normTxt(t) { return String(t||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
-    window.filterLocalList = function(i, lId) {
-        const v = normTxt(i.value); const l = document.getElementById(lId); if(!l) return;
-        l.style.display = 'block';
-        let shown = 0;
-        Array.from(l.children).forEach(d => {
-            if(!d.classList.contains('suggestion-item')) return;
-            const ok = !v || normTxt(d.textContent).includes(v);
-            d.style.display = ok ? 'flex' : 'none'; if(ok) shown++;
-        });
-        let empty = l.querySelector('.suggestion-nomatch');
-        if(!shown && v) { if(!empty) { empty = document.createElement('div'); empty.className = 'suggestion-empty suggestion-nomatch'; empty.textContent = 'Brak wyników'; l.appendChild(empty); } empty.style.display = 'block'; }
-        else if(empty) empty.style.display = 'none';
-    };
     // gdy ktoś pisze w polu / komórce, nie podmieniaj tabeli – przerysuj dopiero po wyjściu z pola
     function deferIfEditing(container, fn) {
         const ae = document.activeElement;
@@ -2827,13 +2818,95 @@ body.io-active .container{max-width:1400px}
         if(!ae._deferRender) { ae._deferRender = true; ae.addEventListener('blur', () => { ae._deferRender = false; setTimeout(fn, 60); }, {once:true}); }
         return true;
     }
-    // kliknięcie w podpowiedź nie zabiera fokusu z pola (żeby lista nie znikała przed wyborem)
-    document.addEventListener('mousedown', e => { if(e.target.closest && e.target.closest('.suggestion-item')) e.preventDefault(); }, true);
-    window.confirmHill = function(cId, n) { const h = globalHills.find(x => x.name === n); db.ref(`kalendarze/${activeSeasonId}/${cId}`).update({loc:n, hillId: h ? h._key : null}); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
-
-    document.addEventListener('click', e => {
-        if(!e.target.classList.contains('search-input')) document.querySelectorAll('.suggestions-list').forEach(d => d.style.display='none');
+    // ============================================================
+    // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
+    // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
+    // ============================================================
+    const PK_VER = 'v39';
+    const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
+    function pkAll(inp) {
+        const d = inp.dataset;
+        if(d.kind === 'hill') return globalHills.map(h => ({name:h.name, flag:''}));
+        if(d.kind === 'record') return globalSkoczkowie.map(j => ({name:j.name, flag:''}));
+        return selectableJumpers(d.nation || null).map(j => ({name:j.name, flag:flagImg(seasonKadry[j._key])}));
+    }
+    function pkMatch(inp) {
+        const v = normTxt(inp.value), all = pkAll(inp);
+        if(!v) return {all, list:all};
+        const score = n => n === v ? 0 : n.startsWith(v) ? 1 : 2;
+        const list = all.map(x => ({...x, n:normTxt(x.name)})).filter(x => x.n.includes(v)).sort((a,b) => score(a.n) - score(b.n));
+        return {all, list};
+    }
+    function pkClose() { if(PK.pop) { PK.pop.remove(); PK.pop = null; } PK.inp = null; PK.sig = ''; }
+    function pkPlace() {
+        if(!PK.pop || !PK.inp) return;
+        const r = PK.inp.getBoundingClientRect(), vh = window.innerHeight, below = vh - r.bottom - 10, above = r.top - 10, up = below < 200 && above > below, st = PK.pop.style;
+        st.left = Math.max(4, Math.min(r.left, window.innerWidth - Math.max(r.width, 230) - 4)) + 'px'; st.width = Math.max(r.width, 230) + 'px';
+        st.top = up ? 'auto' : (r.bottom + 3) + 'px'; st.bottom = up ? (vh - r.top + 3) + 'px' : 'auto';
+        PK.pop.firstChild.style.maxHeight = Math.max(80, Math.min(300, (up ? above : below) - 30)) + 'px';
+    }
+    function pkRender(force) {
+        const inp = document.activeElement;
+        if(!inp || !inp.classList || !inp.classList.contains('pk')) { if(PK.pop) pkClose(); return; }
+        if(inp._pkClosed != null && inp._pkClosed === inp.value) return;
+        inp._pkClosed = null;
+        const {all, list} = pkMatch(inp), sig = inp.value + '|' + list.map(x => x.name).join('|');
+        if(PK.inp !== inp || PK.sig !== sig) PK.sel = 0;
+        if(!force && PK.pop && PK.inp === inp && PK.sig === sig) { pkPlace(); return; }
+        const old = PK.pop, top = old && PK.sig === sig ? old.firstChild.scrollTop : 0;
+        PK.inp = inp; PK.sig = sig; PK.items = list;
+        const pop = document.createElement('div'); pop.className = 'pk-pop';
+        pop.innerHTML = `<div class="pk-list">${list.map((x,i) => `<div class="pk-item ${i === PK.sel && inp.value ? 'sel' : ''}" data-i="${i}">${x.flag}<span>${esc(x.name)}</span></div>`).join('') || `<div class="pk-none">${all.length ? `Nikt nie pasuje do „${esc(inp.value)}”` : 'Brak zawodników – przypisz ich w „Kadry narodowe”'}</div>`}</div>
+            <div class="pk-foot">${inp.value.trim() ? `„${esc(inp.value.trim())}”: ${list.length} z ${all.length} · Enter wybiera` : `${all.length} na liście`}<b>${PK_VER}</b></div>`;
+        pop.addEventListener('mousedown', e => e.preventDefault());
+        pop.addEventListener('click', e => { const it = e.target.closest('.pk-item'); if(it && PK.inp) pkChoose(PK.inp, PK.items[+it.dataset.i].name, false); });
+        document.body.appendChild(pop); PK.pop = pop; if(old) old.remove();
+        pkPlace(); pop.firstChild.scrollTop = top;
+    }
+    // goNext: po Enterze przejdź do następnego pustego pola
+    function pkChoose(inp, name, goNext, leaving) {
+        const d = inp.dataset;
+        inp.value = name; inp.defaultValue = name; inp._pkDone = true;
+        window._autoPick = true;
+        try {
+            if(d.kind === 'hill') confirmHill(d.rid, name);
+            else if(d.kind !== 'record') pickJumper(d.rid, d.field, name);
+        } finally { window._autoPick = false; }
+        if(leaving) return;
+        const next = goNext && d.kind === 'jumper' ? [...document.querySelectorAll('#results-table-wrapper input.pk')].find(x => x !== inp && !x.value.trim()) : null;
+        pkClose();
+        if(next) { next.focus(); next.scrollIntoView({block:'nearest'}); } else inp.blur();
+    }
+    document.addEventListener('focusin', e => { const i = e.target; if(i.classList && i.classList.contains('pk')) { i._pkDone = false; i._pkClosed = null; if(i.value) i.select(); pkRender(true); } });
+    document.addEventListener('mouseup', e => { const i = e.target; if(i.classList && i.classList.contains('pk') && i.value && i.value === i.defaultValue && i.selectionStart === i.selectionEnd) i.select(); });
+    document.addEventListener('input', () => pkRender(), true);
+    document.addEventListener('focusout', e => {
+        const i = e.target; if(!i.classList || !i.classList.contains('pk')) return;
+        setTimeout(() => {
+            if(document.activeElement === i) return;
+            if(!i._pkDone && normTxt(i.value) !== normTxt(i.defaultValue)) {
+                const v = normTxt(i.value), hit = pkAll(i).find(x => normTxt(x.name) === v);
+                if(hit) pkChoose(i, hit.name, false, true);
+            }
+            pkRender();
+        }, 0);
     });
+    document.addEventListener('keydown', e => {
+        const i = e.target; if(!i.classList || !i.classList.contains('pk') || e.isComposing) return;
+        if(e.key === 'Escape') { pkClose(); i._pkClosed = i.value; return; }
+        if(e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault(); i._pkClosed = null; pkRender(); if(!PK.items.length) return;
+            PK.sel = (PK.sel + (e.key === 'ArrowDown' ? 1 : -1) + PK.items.length) % PK.items.length; pkRender(true);
+            PK.pop.querySelector(`[data-i="${PK.sel}"]`)?.scrollIntoView({block:'nearest'}); return;
+        }
+        if(e.key === 'Enter') { e.preventDefault(); pkRender(); if(i.value.trim() && PK.items[PK.sel]) pkChoose(i, PK.items[PK.sel].name, true); }
+    });
+    // dodatkowe zabezpieczenie: okienko jest sprawdzane 10 razy na sekundę, nawet bez zdarzeń przeglądarki
+    setInterval(() => pkRender(), 100);
+    window.addEventListener('scroll', pkPlace, true); window.addEventListener('resize', pkPlace);
+
+    window.confirmHill = function(cId, n) { const h = globalHills.find(x => x.name === n); db.ref(`kalendarze/${activeSeasonId}/${cId}`).update({loc:n, hillId: h ? h._key : null}); if(!window._autoPick && document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
+
 
     // ============================================================
     // GALERIA SŁAW
