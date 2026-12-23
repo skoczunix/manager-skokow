@@ -722,7 +722,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v40</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v41</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -819,6 +819,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         <div class="admin-only hidden" style="display:flex;gap:10px;flex-wrap:wrap;">
             <button class="btn btn-add" onclick="addNewCompetitionDirectly()">+ DODAJ KONKURS</button>
             <button class="btn btn-add" style="background:#6a1b9a;" onclick="setSeasonScoringFIS()" title="Przelicznik metrów: normalna 2.0, duża 1.8, mamut 1.2 pkt/m">📐 Cały sezon na punktację FIS</button>
+            <button class="btn btn-add" style="background:#14235e;" onclick="exportCalendarPNG()" title="Grafika z całym kalendarzem, np. na Discorda">📅 Pobierz kalendarz PNG</button>
         </div>
         <div class="tscroll"><table class="t-wide"><thead><tr><th class="th-date">Data</th><th>Rodzaj</th><th>Skocznia</th><th style="width:170px;">Akcja</th></tr></thead><tbody id="calendar-body"></tbody></table></div>
     </div>
@@ -1103,6 +1104,14 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     ];
     const NAT = Object.fromEntries(NATIONS.map(n => [n.code, n]));
 
+    // rodzaj zawodów = ranga (PŚ / ms / io / msl) + format; np. 'ms_druzyny' = drużynówka MŚ
+    const BIG_NAMES = {ms:'Mistrzostwa Świata', io:'Igrzyska Olimpijskie', msl:'Mistrzostwa Świata w lotach'};
+    function baseType(t) { const m = String(t||'').match(/^(?:ms|io|msl)_(duety|druzyny)$/); return m ? m[1] : t; }
+    function bigOf(t) { const m = String(t||'').match(/^(msl|ms|io)(?:_|$)/); return m ? m[1] : null; }
+    function isTeam4(t) { return baseType(t) === 'druzyny'; }
+    function isDuet(t) { return baseType(t) === 'duety'; }
+    function isTeamType(t) { return isTeam4(t) || isDuet(t); }
+    const CAL_TYPE = {konkurs:'Konkurs indywidualny', ms:'Konkurs indywidualny', io:'Konkurs indywidualny', msl:'Konkurs indywidualny · 4 serie', kwali:'Kwalifikacje', duety:'Duety', druzyny:'Konkurs drużynowy'};
     const TYPE_LABELS = {
         konkurs:'Puchar Świata · konkurs indywidualny', kwali:'Kwalifikacje', trening:'Trening',
         duety:'Puchar Świata · duety', druzyny:'Puchar Świata · konkurs drużynowy',
@@ -1110,6 +1119,13 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     };
     const WC_TITLES = {konkurs:'Konkurs indywidualny', kwali:'Kwalifikacje', trening:'Trening', duety:'Duety', druzyny:'Konkurs drużynowy', ms:'Mistrzostwa Świata', io:'Igrzyska Olimpijskie', msl:'MŚ w lotach'};
     const TYPE_SHORT = {konkurs:'Konkurs', kwali:'Kwalifikacje', trening:'Trening', duety:'Duety', druzyny:'Drużyny', ms:'MŚ', io:'IO', msl:'MŚL'};
+    [['ms','MŚ'],['io','IO'],['msl','MŚL']].forEach(([k, sh]) => {
+        TYPE_LABELS[k+'_duety'] = BIG_NAMES[k] + ' · duety'; TYPE_LABELS[k+'_druzyny'] = BIG_NAMES[k] + ' · konkurs drużynowy';
+        const w = k === 'msl' ? 'MŚ w lotach' : sh;
+        WC_TITLES[k+'_duety'] = w + ' – duety'; WC_TITLES[k+'_druzyny'] = w + ' – drużynowy';
+        TYPE_SHORT[k+'_duety'] = sh + ' duety'; TYPE_SHORT[k+'_druzyny'] = sh + ' drużyny';
+    });
+    const TYPE_GROUPS = [['Puchar Świata',['konkurs','duety','druzyny','kwali','trening']], ['Mistrzostwa Świata',['ms','ms_duety','ms_druzyny']], ['Igrzyska Olimpijskie',['io','io_duety','io_druzyny']], ['MŚ w lotach',['msl','msl_duety','msl_druzyny']]];
 
     // ============================================================
     // DATY – obsługa formatów "2026-12-18", "18-12-2026", "18.12.2026" (+ opcjonalnie "20:00")
@@ -1175,8 +1191,8 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         return Math.round(((dist||0) + style + gate) * 10) / 10;   // stara punktacja: metry + styl + belka
     }
     function seriesDefs(type) {
-        if(type === 'druzyny') return [1,2,3,4].flatMap(j => [1,2].map(s => ({d: j===1 ? 's'+s : `s${s}_${j}`, st:`style${s}_j${j}`, g:`gate${s}_j${j}`})));
-        if(type === 'duety') return [1,2,3].flatMap(s => [{d:'s'+s, st:'style'+s, g:'gate'+s}, {d:`s${s}_b`, st:`style${s}_b`, g:`gate${s}_b`}]);
+        if(isTeam4(type)) return [1,2,3,4].flatMap(j => [1,2].map(s => ({d: j===1 ? 's'+s : `s${s}_${j}`, st:`style${s}_j${j}`, g:`gate${s}_j${j}`})));
+        if(isDuet(type)) return [1,2,3].flatMap(s => [{d:'s'+s, st:'style'+s, g:'gate'+s}, {d:`s${s}_b`, st:`style${s}_b`, g:`gate${s}_b`}]);
         const n = type === 'msl' ? 4 : (type === 'kwali' || type === 'trening') ? 1 : 2;
         return Array.from({length:n}, (_, i) => ({d:'s'+(i+1), st:'style'+(i+1), g:'gate'+(i+1)}));
     }
@@ -1336,7 +1352,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         const ref = db.ref(`wyniki/${activeCompId}/${rid}`);
         const d = (await ref.once('value')).val() || {};
         const upd = {nation: code || null};
-        if(activeType === 'druzyny' && code) {
+        if(isTeam4(activeType) && code) {
             const isDefault = !d.teamName || d.teamName === 'Drużyna' || NATIONS.some(n => n.name === d.teamName);
             if(isDefault) upd.teamName = NAT[code].name;
         }
@@ -1692,7 +1708,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         const rankMap = {};
         sorted.forEach((s,i) => rankMap[isNC ? s.code : s.name] = i);
         const results = [..._resData];
-        const keyOf = r => isNC ? (activeType==='druzyny'||activeType==='duety' ? rowNation(r) : nationOfName(r.name)) : r.name;
+        const keyOf = r => isNC ? (isTeam4(activeType)||isDuet(activeType) ? rowNation(r) : nationOfName(r.name)) : r.name;
         results.sort((a,b) => {
             const ra = rankMap[keyOf(a)] ?? 9999, rb = rankMap[keyOf(b)] ?? 9999;
             return rb - ra; // najlepszy w klasyfikacji skacze ostatni
@@ -1765,7 +1781,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
                         if(!isNaN(val) && val > calculatedPB) { calculatedPB = val; calculatedPBHill = comp.loc || ''; }
                         if(isMain && !isNaN(val) && comp.loc && (!myAutoRecs[comp.loc] || val > myAutoRecs[comp.loc])) myAutoRecs[comp.loc] = val;
                     });
-                    if(['kwali','trening','duety','druzyny'].includes(comp.type) || !isMain) return;
+                    if(['kwali','trening'].includes(comp.type) || isTeamType(comp.type) || !isMain) return;
                     const e = `${esc(comp.date)}: <b>${r.rank}.</b> (${esc(comp.loc)})`;
                     hist.push({d:comp.date||'', l:comp.loc, r:r.rank});
                     if(comp.type==='konkurs') {
@@ -1938,8 +1954,8 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
 
     // pola odległości -> który zawodnik je skakał
     function jumpFieldsOf(type, r) {
-        if(type === 'druzyny') return [['name',['s1','s2']],['name2',['s1_2','s2_2']],['name3',['s1_3','s2_3']],['name4',['s1_4','s2_4']]];
-        if(type === 'duety') return [['name',['s1','s2','s3']],['name2',['s1_b','s2_b','s3_b']]];
+        if(isTeam4(type)) return [['name',['s1','s2']],['name2',['s1_2','s2_2']],['name3',['s1_3','s2_3']],['name4',['s1_4','s2_4']]];
+        if(isDuet(type)) return [['name',['s1','s2','s3']],['name2',['s1_b','s2_b','s3_b']]];
         return [['name',['s1','s2','s3','s4']]];
     }
     const SERIES_LABEL = f => { const m = f.match(/^s(\d)/); return m ? m[1]+'. seria' : ''; };
@@ -1951,7 +1967,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
             if(!c || c.loc !== hillName) return;
             const rows = Object.values(allR[c.id]||{}).filter(x => x && x.id);
             const ranked = getRanks(rows.filter(r => (parseFloat(r.total)||0) > 0));
-            const isTeam = c.type==='druzyny' || c.type==='duety';
+            const isTeam = isTeam4(c.type) || isDuet(c.type);
             const winner = ranked[0];
             comps.push({date:c.date||'', type:c.type, season:seasonName(sid),
                 winner: winner ? (isTeam ? (rowNation(winner) ? NAT[rowNation(winner)].name : (winner.teamName || `${winner.name||''} / ${winner.name2||''}`)) : winner.name) : '—',
@@ -2184,8 +2200,8 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     function updateKOPanel() {
         const koPanel = document.getElementById('ko-settings-panel');
         const isKO = !!_compData.isKO;
-        document.getElementById('team-add-btn-wrap').classList.toggle('hidden', activeType!=='druzyny');
-        document.getElementById('add-result-btn').classList.toggle('hidden', activeType==='druzyny');
+        document.getElementById('team-add-btn-wrap').classList.toggle('hidden', !isTeam4(activeType));
+        document.getElementById('add-result-btn').classList.toggle('hidden', isTeam4(activeType));
         document.getElementById('restrict-hint').classList.toggle('hidden', !activeRestricted());
         if(isAdmin && isKO) {
             koPanel.classList.remove('hidden');
@@ -2211,8 +2227,8 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         const has = f => rawData.some(r => r[f] !== undefined && r[f] !== '-' && r[f] !== '' && !isNaN(parseFloat(r[f])));
         const stage = stageLabel(rawData, activeType);
         document.getElementById('wc-label-l').innerHTML = `<b>Wyniki</b> / ${stage}${isAdmin ? ` <small class="ver-mini">${document.querySelector('.ver-tag').textContent}</small>` : ''}`;
-        if(activeType==='druzyny') renderTeamResults(wrapper, rawData, qL);
-        else if(activeType==='duety') renderDuetResults(wrapper, rawData, qL);
+        if(isTeam4(activeType)) renderTeamResults(wrapper, rawData, qL);
+        else if(isDuet(activeType)) renderDuetResults(wrapper, rawData, qL);
         else if(activeType==='msl') renderMSLResults(wrapper, rawData, qL);
         else renderStandardResults(wrapper, rawData, qL, !!_compData.isKO, _compData);
     }
@@ -2530,8 +2546,8 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
                 <option value="wc" ${theme==='wc'?'selected':''}>🏆 Puchar Świata (TV)</option>
                 <option value="io" ${theme==='io'?'selected':''}>🔵 Igrzyska (IO)</option></select>` : '';
             const typeSel = isAdmin ? `<select onchange="db.ref('${base}').update({type:this.value})">
-                ${Object.entries(TYPE_SHORT).map(([k,v])=>`<option value="${k}" ${c.type===k?'selected':''}>${v}</option>`).join('')}</select>` : '';
-            const typeBadge = `<span class="badge ${['ms','io','msl'].includes(c.type)?'red':(['kwali','trening'].includes(c.type)?'':'green')}">${TYPE_SHORT[c.type]||esc(c.type)}</span>`;
+                ${TYPE_GROUPS.map(([g,ks]) => `<optgroup label="${g}">${ks.map(k => `<option value="${k}" ${c.type===k?'selected':''}>${TYPE_SHORT[k]}</option>`).join('')}</optgroup>`).join('')}</select>` : '';
+            const typeBadge = `<span class="badge ${bigOf(c.type)?'red':(['kwali','trening'].includes(c.type)?'':'green')}">${TYPE_SHORT[c.type]||esc(c.type)}</span>`;
             const ncInfo = NC_TYPES.includes(c.type) ? '<span class="badge" title="Liczy się do Pucharu Narodów">🌍 PN</span>' : '';
             const pd = parseDate(c.date);
             const dateCell = isAdmin ? `<div class="date-edit">
@@ -2866,7 +2882,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v40';
+    const PK_VER = 'v41';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
@@ -2969,7 +2985,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
             const ranked = getRanks(Object.values(allR[cid]||{}));
             ranked.forEach(r => {
                 if(r.status) return;
-                if(comp.type!=='duety' && comp.type!=='druzyny') {
+                if(!isDuet(comp.type) && !isTeam4(comp.type)) {
                     if(!stats[r.name]) stats[r.name]={psWins:0,psPods:0,ioGold:0,msGold:0,mslGold:0};
                     if(comp.type==='konkurs'){ if(r.rank===1) stats[r.name].psWins++; if(r.rank<=3) stats[r.name].psPods++; }
                     if(comp.type==='io'&&r.rank===1) stats[r.name].ioGold++;
@@ -3390,7 +3406,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function daysUntil(dateStr) { const a = new Date(todayStr()+'T00:00:00'), b = new Date(dateStr+'T00:00:00'); return Math.round((b - a) / 86400000); }
     function compWinnerLabel(r, type, kadry) {
-        if(type==='druzyny' || type==='duety') { const c = rowNationIn(r, kadry); return {code:c, name: c ? NAT[c].name : (type==='druzyny' ? (r.teamName||'Drużyna') : `${r.name||'?'} / ${r.name2||'?'}`)}; }
+        if(isTeam4(type) || isDuet(type)) { const c = rowNationIn(r, kadry); return {code:c, name: c ? NAT[c].name : (isTeam4(type) ? (r.teamName||'Drużyna') : `${r.name||'?'} / ${r.name2||'?'}`)}; }
         return {code: nationIn(r.name, kadry), name: r.name, person:true};
     }
     async function openCompFromHome(seasonKey, cid) {
@@ -3441,12 +3457,12 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     // ============================================================
     async function exportResultsPNG() {
         if(!isAdmin || !activeCompId) return;
-        const c = _compData, type = activeType, isTeam = type==='druzyny' || type==='duety';
-        const ranked = getRanks([..._resData]).filter(r => r.status || (type==='druzyny' || type==='duety' ? (r.nation || r.teamName || r.name) : (r.name && r.name !== 'Wybierz...')));
+        const c = _compData, type = activeType, isTeam = isTeam4(type) || isDuet(type);
+        const ranked = getRanks([..._resData]).filter(r => r.status || (isTeam4(type) || isDuet(type) ? (r.nation || r.teamName || r.name) : (r.name && r.name !== 'Wybierz...')));
         if(!ranked.length) return alert('Brak wyników do eksportu.');
         const rows = ranked.map(r => {
             const code = isTeam ? rowNation(r) : nationOfName(r.name);
-            const name = isTeam ? (code ? NAT[code].name : (type==='druzyny' ? (r.teamName||'Drużyna') : `${r.name||'?'} / ${r.name2||'?'}`)) : (r.name||'—');
+            const name = isTeam ? (code ? NAT[code].name : (isTeam4(type) ? (r.teamName||'Drużyna') : `${r.name||'?'} / ${r.name2||'?'}`)) : (r.name||'—');
             const dists = isTeam ? '' : ['s1','s2','s3','s4'].map(f => parseFloat(r[f])).filter(v => !isNaN(v) && v > 0).map(v => v.toFixed(1)+' m').join('   ');
             return {rank: r.status ? '—' : r.rank, name: name.toUpperCase(), code, total: parseFloat(r.total)||0, status: r.status, dists};
         });
@@ -3511,6 +3527,145 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         try { url = cv.toDataURL('image/png'); } catch(e) { cv = draw(false); url = cv.toDataURL('image/png'); }
         const a = document.createElement('a');
         a.href = url; a.download = `wyniki_${(c.loc||'konkurs').replace(/[^\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ-]+/g,'_')}_${c.date||''}.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    // ============================================================
+    // KALENDARZ SEZONU DO PNG (styl KIS) – dla admina
+    // ============================================================
+    const HILL_ISO = [
+        ['pl', /wis[łl]a|zakopane|szczyrk|karpacz/i], ['ch', /engelberg|einsiedeln|st\.? ?moritz/i], ['fi', /ruka|kuusamo|kussamo|lahti|kuopio|rovaniemi/i],
+        ['no', /lillehammer|oslo|holmenkollen|trondheim|vikersund|raw air|granasen/i], ['de', /oberstdorf|ga-?pa|garmisch|partenkirchen|titisee|neustadt|willingen|klingenthal|hinterzarten|oberhof/i],
+        ['at', /innsbruck|bergisel|bischofshofen|kulm|mitterndorf|villach|ramsau|seefeld|stams/i], ['si', /planica|ljubno|kranj/i], ['jp', /sapporo|zao|hakuba|nagano/i],
+        ['se', /falun|[öo]rnsk[öo]ldsvik/i], ['it', /predazzo|val di fiemme|pragelato/i], ['us', /lake placid|iron mountain|salt lake|park city/i], ['cz', /liberec|harrachov|frenstat|frenštát/i],
+        ['ee', /otep/i], ['fr', /courchevel/i], ['kz', /[aа]lmaty|[aа]łmaty/i], ['cn', /zhangjiakou|pekin|beijing/i], ['ro', /rasnov|râșnov/i], ['ru', /ni[żz]ny|soczi|sochi/i], ['kr', /pjongczang|pyeongchang/i], ['ca', /calgary|whistler/i]];
+    function hillIso(name) { return (HILL_ISO.find(([, re]) => re.test(name||'')) || [])[0] || null; }
+    const CAL_SPECIAL = {
+        tcs: {label:'TURNIEJ CZTERECH SKOCZNI', short:'4 SKOCZNIE', col:'#e0a800', bg:'#fff3c4', fg:'#1a1a1a'},
+        ms:  {label:'MISTRZOSTWA ŚWIATA', short:'MŚ', col:'#c4162a', bg:'#fde4e7', fg:'#ffffff'},
+        io:  {label:'IGRZYSKA OLIMPIJSKIE', short:'IO', col:'#0085c7', bg:'#dff2fc', fg:'#ffffff'},
+        msl: {label:'MISTRZOSTWA ŚWIATA W LOTACH', short:'MŚ W LOTACH', col:'#6a1b9a', bg:'#f0e3f8', fg:'#ffffff'}
+    };
+    function calSpecialOf(c) { return bigOf(c.type) || (c.isKO ? 'tcs' : null); }
+    async function exportCalendarPNG() {
+        if(!isAdmin) return;
+        const sez = allSeasons[activeSeasonKey] || {};
+        const comps = Object.values(calendarCache||{}).filter(c => c && c.id && c.type !== 'trening').sort((a,b) => cmpDate(a.date, b.date) || String(a.id).localeCompare(String(b.id)));
+        if(!comps.length) return alert('Kalendarz jest pusty.');
+        const tcsAll = comps.filter(c => calSpecialOf(c) === 'tcs' && c.type !== 'kwali');
+        const DNI = ['NIEDZ.','PON.','WT.','ŚR.','CZW.','PT.','SOB.'], MIES = ['STYCZEŃ','LUTY','MARZEC','KWIECIEŃ','MAJ','CZERWIEC','LIPIEC','SIERPIEŃ','WRZESIEŃ','PAŹDZIERNIK','LISTOPAD','GRUDZIEŃ'], MSC = ['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
+        // lista bloków: nagłówki miesięcy + konkursy
+        const RH = 86, MH = 58, blocks = []; let lastM = null;
+        comps.forEach(c => {
+            const p = parseDate(c.date), mk = p ? `${MIES[p.mo-1]} ${p.y}` : 'TERMIN DO USTALENIA';
+            if(mk !== lastM) { blocks.push({h:MH, month:mk}); lastM = mk; }
+            blocks.push({h:RH, c, p});
+        });
+        const cols = comps.length > 14 ? 2 : 1, CW = 940, GAP = 50, PAD = 70, W = cols * CW + (cols-1) * GAP + PAD * 2;
+        // podział na kolumny: nagłówek miesiąca nie zostaje sam na dole
+        const total = blocks.reduce((a,b) => a + b.h, 0), columns = [[]];
+        let acc = 0;
+        blocks.forEach((b, i) => {
+            const need = b.h + (b.month ? RH : 0);
+            if(cols === 2 && columns.length === 1 && acc + need > total / 2 + RH) {
+                columns.push([]); acc = 0;
+                if(!b.month) { const m = blocks.slice(0, i).reverse().find(x => x.month); columns[1].push({h:MH, month:m.month, cont:true}); acc += MH; }
+            }
+            columns[columns.length-1].push(b); acc += b.h;
+        });
+        const bodyH = Math.max(...columns.map(col => col.reduce((a,b) => a + b.h, 0)));
+        const used = ['tcs','ms','io','msl'].filter(k => comps.some(c => calSpecialOf(c) === k));
+        const TOP = 330, H = TOP + bodyH + (used.length ? 150 : 100);
+        const imgs = {};
+        await Promise.all([...new Set(comps.map(c => hillIso(c.loc)).filter(Boolean))].map(iso => new Promise(res => {
+            const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { imgs[iso] = im; res(); }; im.onerror = () => res(); setTimeout(res, 3000);
+            im.src = `https://flagcdn.com/w80/${iso}.png`;
+        })));
+        try { await Promise.all([document.fonts.load('800 40px Barlow'), document.fonts.load('700 30px Barlow')]); } catch(e) {}
+        const F = (w, sz) => `${w} ${sz}px Barlow, 'Arial Narrow', Arial, sans-serif`;
+        const navy = '#14235e', blue = '#4467ae', yellow = '#d9c600', grey = '#5b6478';
+        const draw = useFlags => {
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+            const x = cv.getContext('2d');
+            const rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a+r, b); x.arcTo(a+w, b, a+w, b+h, r); x.arcTo(a+w, b+h, a, b+h, r); x.arcTo(a, b+h, a, b, r); x.arcTo(a, b, a+w, b, r); x.closePath(); };
+            const fit = (t, max) => { if(x.measureText(t).width <= max) return t; while(t.length > 2 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trim() + '…'; };
+            const g = x.createLinearGradient(0, 0, 0, H);
+            g.addColorStop(0, '#9a9ea6'); g.addColorStop(Math.min(.12, 200/H), '#f2f3f5'); g.addColorStop(.35, '#ffffff'); g.addColorStop(.8, '#eceef1'); g.addColorStop(1, '#c3c6cc');
+            x.fillStyle = g; x.fillRect(0, 0, W, H);
+            // kula + profil skoczni w tle nagłówka
+            const rg = x.createRadialGradient(W-190, 70, 10, W-190, 70, 250); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.65, 'rgba(205,210,220,.45)'); rg.addColorStop(1, 'rgba(205,210,220,0)');
+            x.fillStyle = rg; x.fillRect(W-460, 0, 460, 320);
+            if(cols === 2) { x.strokeStyle = 'rgba(20,35,94,.22)'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(W-400, 60); x.quadraticCurveTo(W-335, 135, W-270, 138); x.moveTo(W-240, 158); x.bezierCurveTo(W-190, 180, W-165, 262, W-70, 266); x.stroke(); }
+            x.fillStyle = yellow; x.fillRect(0, 0, 10, H); x.fillRect(W-10, 0, 10, H);
+            x.textBaseline = 'alphabetic';
+            // znak KIS
+            x.fillStyle = navy; rr(PAD, 54, 132, 72, 12); x.fill();
+            x.fillStyle = '#fff'; x.font = 'italic ' + F(800, 54); x.textAlign = 'center'; x.fillText('KIS', PAD + 64, 109); x.textAlign = 'left';
+            x.fillStyle = yellow; x.fillRect(PAD, 132, 132, 6);
+            x.fillStyle = blue; x.font = F(700, 28); x.fillText('PUCHAR ŚWIATA KOGAMA', PAD + 154, 84); x.fillText('W SKOKACH NARCIARSKICH', PAD + 154, 118);
+            x.fillStyle = navy; x.font = F(800, 78); x.fillText('KALENDARZ', PAD - 3, 228);
+            const tw = x.measureText('KALENDARZ').width;
+            x.fillStyle = blue; x.fillText(fit(String(sez.name||'').replace(/^sezon\s*/i, '').toUpperCase(), W - PAD*2 - tw - 30), PAD + tw + 24, 228);
+            const nK = comps.filter(c => c.type !== 'kwali').length;
+            x.fillStyle = grey; x.font = F(700, 28); x.fillText(`${nK} ${nK === 1 ? 'konkurs' : (nK%10 >= 2 && nK%10 <= 4 && (nK%100 < 10 || nK%100 >= 20)) ? 'konkursy' : 'konkursów'} w sezonie`.toUpperCase(), PAD, 276);
+            x.fillStyle = 'rgba(20,35,94,.25)'; x.fillRect(PAD, 300, W - PAD*2, 2);
+
+            columns.forEach((col, ci) => {
+                const X = PAD + ci * (CW + GAP); let y = TOP;
+                col.forEach(b => {
+                    if(b.month) {
+                        x.fillStyle = navy; x.font = F(800, 30); x.textBaseline = 'alphabetic'; x.fillText(b.month + (b.cont ? ' – CD.' : ''), X, y + 40);
+                        const w = x.measureText(b.month + (b.cont ? ' – CD.' : '')).width; x.fillStyle = yellow; x.fillRect(X + w + 16, y + 28, CW - w - 16, 4);
+                        y += b.h; return;
+                    }
+                    const {c, p} = b, spk = calSpecialOf(c), sp = CAL_SPECIAL[spk], h = RH - 10, mid = y + h/2, kw = c.type === 'kwali';
+                    x.fillStyle = sp ? sp.bg : 'rgba(255,255,255,.85)'; rr(X, y, CW, h, 10); x.fill();
+                    x.strokeStyle = sp ? sp.col : 'rgba(20,35,94,.14)'; x.lineWidth = sp ? 3 : 1.5; x.stroke();
+                    // data
+                    x.fillStyle = sp ? sp.col : (kw ? '#8b97a8' : navy); rr(X, y, 96, h, 10); x.fill(); x.fillRect(X + 80, y, 16, h);
+                    x.fillStyle = sp ? sp.fg : '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+                    x.font = F(800, 42); x.fillText(p ? String(p.d) : '?', X + 48, y + 43); x.font = F(700, 20); x.fillText(p ? MSC[p.mo-1] : '', X + 48, y + 66);
+                    // dzień tygodnia i godzina
+                    x.fillStyle = grey; x.font = F(700, 20); x.fillText(p ? DNI[new Date(p.y, p.mo-1, p.d).getDay()] : '', X + 146, y + 30);
+                    x.fillStyle = navy; x.font = F(800, 30); x.fillText(p && p.h != null ? `${_p2(p.h)}:${_p2(p.mi)}` : '–', X + 146, y + 62);
+                    x.textAlign = 'left';
+                    // flaga
+                    const iso = hillIso(c.loc), im = useFlags && iso && imgs[iso]; let nx = X + 206;
+                    if(im) { x.drawImage(im, nx, mid - 18, 54, 36); x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = 1; x.strokeRect(nx, mid - 18, 54, 36); }
+                    nx += 74;
+                    // plakietka
+                    let bw = 0;
+                    if(sp) {
+                        const idx = spk === 'tcs' && !kw && tcsAll.length > 1 ? ` ${tcsAll.indexOf(c)+1}/${tcsAll.length}` : '', t = sp.short + idx;
+                        x.font = F(800, 22); bw = x.measureText(t).width + 30;
+                        x.fillStyle = sp.col; rr(X + CW - bw - 16, mid - 20, bw, 40, 8); x.fill();
+                        x.fillStyle = sp.fg; x.textBaseline = 'middle'; x.fillText(t, X + CW - bw - 1, mid + 1); x.textBaseline = 'alphabetic'; bw += 26;
+                    }
+                    // skocznia + rodzaj
+                    const m = String(c.loc||'').match(/^(.*?)\s*HS\s*(\d+)\s*$/i), nm = (!c.loc || c.loc === 'Wybierz...') ? 'DO USTALENIA' : (m ? m[1] : c.loc).toUpperCase();
+                    const maxW = X + CW - bw - 20 - nx, hs = m ? `HS ${m[2]}` : '';
+                    x.font = F(700, 24); const hw = hs ? x.measureText(hs).width + 14 : 0;
+                    x.fillStyle = navy; x.font = F(800, 34); const nt = fit(nm, maxW - hw); x.fillText(nt, nx, y + 38);
+                    const nw = x.measureText(nt).width; if(hs) { x.fillStyle = blue; x.font = F(700, 24); x.fillText(hs, nx + nw + 14, y + 38); }
+                    x.fillStyle = grey; x.font = F(700, 21);
+                    x.fillText(fit(((CAL_TYPE[baseType(c.type)] || 'Konkurs indywidualny') + (c.isKO ? ' · system KO' : '')).toUpperCase(), maxW), nx, y + 65);
+                    y += b.h;
+                });
+            });
+            // legenda
+            let fy = TOP + bodyH + 40;
+            if(used.length) {
+                x.textBaseline = 'middle'; let lx = PAD, sz = 22; const width = s => { x.font = F(700, s); return used.reduce((a,k) => a + x.measureText(CAL_SPECIAL[k].label).width + 62, 0); };
+                while(width(sz) > W - PAD*2 && sz > 12) sz--;
+                used.forEach(k => { const s = CAL_SPECIAL[k]; x.fillStyle = s.col; rr(lx, fy - 12, 24, 24, 5); x.fill(); x.fillStyle = navy; x.font = F(700, sz); x.fillText(s.label, lx + 34, fy + 1); lx += x.measureText(s.label).width + 62; });
+                x.textBaseline = 'alphabetic'; fy += 54;
+            }
+            x.fillStyle = grey; x.font = F(700, 22); x.textAlign = 'center'; x.fillText('KIS  ·  SKOKI NARCIARSKIE KOGAMA', W/2, H - 34);
+            return cv;
+        };
+        let cv = draw(true), url;
+        try { url = cv.toDataURL('image/png'); } catch(e) { cv = draw(false); url = cv.toDataURL('image/png'); }
+        const a = document.createElement('a'); a.href = url; a.download = `kalendarz_${String(sez.name||'sezon').replace(/[^\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ-]+/g,'_')}.png`;
         document.body.appendChild(a); a.click(); a.remove();
     }
 
@@ -3727,8 +3882,8 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     // sloty zawodnika w wierszu: [pole nazwy, lista serii w kolejności]
     function slotDefs(type, nameField) {
         const defs = seriesDefs(type);
-        if(type === 'duety') return defs.filter(d => nameField === 'name2' ? d.d.endsWith('_b') : !d.d.endsWith('_b'));
-        if(type === 'druzyny') { const n = nameField === 'name' ? 1 : +nameField.slice(4); return defs.filter(d => n === 1 ? /^s\d$/.test(d.d) : d.d.endsWith('_' + n)); }
+        if(isDuet(type)) return defs.filter(d => nameField === 'name2' ? d.d.endsWith('_b') : !d.d.endsWith('_b'));
+        if(isTeam4(type)) { const n = nameField === 'name' ? 1 : +nameField.slice(4); return defs.filter(d => n === 1 ? /^s\d$/.test(d.d) : d.d.endsWith('_' + n)); }
         return defs;
     }
     async function autoProcessEntry(e) {
@@ -3737,7 +3892,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         const j = jumperByNick(e.skoczek);
         if(!j) return {kod:'NIEZNANY_NICK', fail:`❓ Nieznany nick „${e.skoczek}” – dodaj go w profilu zawodnika (🎮 Nicki w KoGaMie)`};
         const rows = (await db.ref('wyniki/'+cid).once('value')).val() || {};
-        const fields = c.type === 'druzyny' ? ['name','name2','name3','name4'] : c.type === 'duety' ? ['name','name2'] : ['name'];
+        const fields = isTeam4(c.type) ? ['name','name2','name3','name4'] : isDuet(c.type) ? ['name','name2'] : ['name'];
         let rid = null, nf = null;
         for(const [k, r] of Object.entries(rows)) { if(!r) continue; const f = fields.find(f => r[f] === j.name || (r[f.replace('name','jid')||'jid'] === j._key)); if(f) { rid = k; nf = f; break; } }
         if(!rid) return {kod:'BRAK_NA_LISCIE', zawodnik:j.name, fail:`⚠️ ${j.name} (nick „${e.skoczek}”) nie ma na liście tego konkursu`};
@@ -3790,7 +3945,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         // lider liczony po tej samej liczbie serii, którą skacze następny zawodnik
         const ctx = scoringCtx(_compData), upTo = slotDefs(activeType, 'name').slice(0, minDone + 1);
         const leader = Math.max(0, ..._resData.filter(r => !r.status).map(r => upTo.reduce((a, d) => a + (jumpNote(r, d.d, d.st, d.g, ctx) || 0), 0)));
-        if(def && activeType !== 'druzyny' && activeType !== 'duety') liveToBeat(next.id, def.d, leader);
+        if(def && !isTeam4(activeType) && !isDuet(activeType)) liveToBeat(next.id, def.d, leader);
     }
     async function autoToggle() {
         if(!isAdmin) return;
