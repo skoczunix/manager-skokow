@@ -734,6 +734,31 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
 .stk-act em{color:var(--muted)}
 .stk-cnt{background:#fff1df;color:#b45f00;border-radius:999px;padding:1px 8px}
 @media(max-width:760px){.stk-grid{grid-template-columns:1fr}.stk-num{font-size:2.6rem}}
+
+/* ALL TIME */
+.at-tabs{margin-bottom:16px;flex-wrap:wrap}
+.at-bar{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.at-bar label{font-weight:700;font-size:.88rem}
+.at-x{flex:1;min-width:240px;display:flex;align-items:center;gap:14px;font-weight:700}
+.at-x>span{white-space:nowrap;min-width:135px}
+.at-x b{font-family:'Roboto Condensed',sans-serif;font-size:1.5rem;color:var(--accent)}
+.at-x input{flex:1;padding:0;accent-color:var(--primary)}
+.at-table{table-layout:auto}
+tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
+.at-line{width:28px;height:28px;border-radius:50%;border:1px solid #c5cfdd;background:#fff;color:var(--primary);font-weight:800;cursor:pointer}
+.at-line.on{background:var(--live);border-color:var(--live);color:#fff}
+.at-x-btn{border:none;background:none;color:var(--muted);cursor:pointer;font-size:.75rem;padding:0 2px}
+.stk-live{background:#e3f6ea;color:#16794a;border-radius:999px;padding:1px 8px;font-size:.68rem;font-weight:800}
+@media(max-width:760px){.tscroll table.at-table{min-width:760px}}
+
+/* SZANSE / ELO */
+@media(min-width:761px){nav button{padding:9px 11px;font-size:.78rem}}
+.ch-big{font-size:1.7rem;color:var(--accent)}
+.ch-bar{position:relative;height:26px;background:#eaf0f9;border-radius:7px;overflow:hidden}
+.ch-bar i{position:absolute;left:0;top:0;bottom:0;background:#a9c8f5;border-radius:7px}
+.ch-bar b{position:relative;line-height:26px;color:#0b2a5b}
+.ch-r{display:inline-block;min-width:26px;padding:3px 5px;margin:0 2px;border-radius:6px;background:#eef1f6;font-weight:800;font-size:.78rem;text-align:center}
+.ch-r.r1{background:#ffd84d}.ch-r.r2{background:#cfd6df}.ch-r.r3{background:#e6b088}
 </style>
 </head>
 <body>
@@ -742,7 +767,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v42</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v45</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -752,6 +777,8 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     <button onclick="showPage('page-skoczkowie')">⛷️ SKOCZKOWIE</button>
     <button onclick="showPage('page-skocznie')">🏔️ SKOCZNIE</button>
     <button onclick="showPage('page-nations')">🌍 PUCHAR NARODÓW</button>
+    <button onclick="showPage('page-alltime')">📈 ALL TIME</button>
+    <button onclick="showPage('page-chances')">🎯 SZANSE</button>
     <button onclick="showPage('page-h2h')">⚔️ PORÓWNANIE</button>
     <button onclick="showPage('page-records-main')">🎖️ REKORDY</button>
     <button onclick="showPage('page-galeria')">🏆 GALERIA SŁAW</button>
@@ -1017,6 +1044,20 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
             <label>Klasyfikacja: <select id="nc-standing" onchange="renderNationsPage()"></select></label>
         </div>
         <div id="nc-content"></div>
+    </div>
+
+    <!-- ALL TIME -->
+    <div id="page-alltime" class="hidden">
+        <h2>📈 Puchar Świata – All Time</h2>
+        <div class="seg at-tabs" id="at-tabs"><button data-t="rank" onclick="atTab('rank')">Ranking wszech czasów</button><button data-t="cmp" onclick="atTab('cmp')">Ten sezon a poprzednie</button><button data-t="start" onclick="atTab('start')">Najlepsze starty w historii</button></div>
+        <div id="alltime-box"></div>
+    </div>
+
+    <!-- SZANSE -->
+    <div id="page-chances" class="hidden">
+        <h2>🎯 Szanse i ELO</h2>
+        <div class="seg at-tabs" id="ch-tabs"><button data-t="win" onclick="chTab('win')">Szanse na Puchar Świata</button><button data-t="elo" onclick="chTab('elo')">Ranking ELO</button></div>
+        <div id="chances-box"></div>
     </div>
 
     <!-- PORÓWNANIE -->
@@ -1479,7 +1520,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         return m;
     }
     function bibGid() { const e = Object.entries(_globalStandingsCache).find(([g,s]) => s && s.bib); return e ? e[0] : null; }
-    function mainFisGid() { return bibGid() || (Object.entries(_globalStandingsCache).find(([g,s]) => s && s.type==='fis')||[])[0] || null; }
+    function mainFisGid() { const f = Object.entries(_globalStandingsCache).filter(([g,s]) => s && s.type==='fis'); return bibGid() || (f.find(([g,s]) => /puchar\s+świata|^pś/i.test(s.name||'')) || f[0] || [])[0] || null; }
     function firstNcGid() { return (Object.entries(_globalStandingsCache).find(([g,s]) => s && s.type==='narody')||[])[0] || null; }
 
     // gid = null -> Puchar Narodów wg domyślnych zasad
@@ -1793,13 +1834,13 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
                 const ranked = getRanks(Object.values(allR[cid]||{}));
                 ranked.forEach(r => {
                     if(r.status) return;
-                    const isMain = r.name===name, isSecond = r.name2===name;
-                    if(!(isMain || isSecond)) return;
-                    const fieldsToCheck = isMain ? ['s1','s2','s3','s4'] : ['s1_b','s2_b','s3_b','s4_b'];
+                    const isMain = r.name===name;
+                    const fieldsToCheck = jumpFieldsOf(comp.type, r).filter(([nf]) => r[nf]===name).flatMap(([, fs]) => fs);
+                    if(!fieldsToCheck.length) return;
                     fieldsToCheck.forEach(f => {
                         const val = recordDist(r, f) ?? NaN;
                         if(!isNaN(val) && val > calculatedPB) { calculatedPB = val; calculatedPBHill = comp.loc || ''; }
-                        if(isMain && !isNaN(val) && comp.loc && (!myAutoRecs[comp.loc] || val > myAutoRecs[comp.loc])) myAutoRecs[comp.loc] = val;
+                        if(!isNaN(val) && comp.loc && (!myAutoRecs[comp.loc] || val > myAutoRecs[comp.loc])) myAutoRecs[comp.loc] = val;
                     });
                     if(['kwali','trening'].includes(comp.type) || isTeamType(comp.type) || !isMain) return;
                     const e = `${esc(comp.date)}: <b>${r.rank}.</b> (${esc(comp.loc)})`;
@@ -2630,7 +2671,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         if(p==='page-h2h') renderH2HPage();
         if(p==='page-season-stats') renderSeasonStats();
         if(p==='page-home') scheduleHomeNews();
-        stkWatch(p==='page-records-main');
+        stkWatch(p==='page-records-main' || p==='page-alltime' || p==='page-chances');
         if(p==='page-calendar') document.getElementById('calendar-season-name').innerText = (allSeasons[activeSeasonKey]||{}).name || '';
         window.scrollTo(0,0);
     }
@@ -2903,7 +2944,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v42';
+    const PK_VER = 'v45';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
@@ -3013,8 +3054,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
                     if(comp.type==='ms'&&r.rank===1) stats[r.name].msGold++;
                     if(comp.type==='msl'&&r.rank===1) stats[r.name].mslGold++;
                 }
-                if(r.name) ['s1','s2','s3','s4'].forEach(f=>checkDist(r.name,recordDist(r,f),comp.loc));
-                if(r.name2) ['s1_b','s2_b','s3_b','s4_b'].forEach(f=>checkDist(r.name2,recordDist(r,f),comp.loc));
+                jumpFieldsOf(comp.type, r).forEach(([nf, fs]) => { if(r[nf]) fs.forEach(f => checkDist(r[nf], recordDist(r,f), comp.loc)); });
             });
         }
         globalSkoczkowie.forEach(j => {
@@ -3063,8 +3103,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
                     const v = recordDist(r, f) ?? NaN;
                     if(!isNaN(v) && v>0 && (!hillRecords[comp.loc] || v>hillRecords[comp.loc].dist)) hillRecords[comp.loc] = {dist:v, jumper:name};
                 });
-                if(r.name) checkJ(r.name,['s1','s2','s3','s4']);
-                if(r.name2) checkJ(r.name2,['s1_b','s2_b','s3_b','s4_b']);
+                jumpFieldsOf(comp.type, r).forEach(([nf, fs]) => { if(r[nf]) checkJ(r[nf], fs); });
             });
         }
         const hills = (await db.ref('skocznie').once('value')).val()||{};
@@ -3580,12 +3619,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
                 const rows = rowsOf(allR, c.id);
                 if(!rows.some(r => (parseFloat(r.total)||0) > 0)) return;
                 if(!wcFinished(c, rows)) { live = c; return; }
-                const res = {};
-                getRanks(rows).forEach(r => {
-                    if(!r.name || r.name === 'Wybierz...' || r.status === 'DNS') return;
-                    if(!r.status && !(parseFloat(r.total) > 0) && distVal(r.s1) === null && distVal(r.s2) === null) return;   // na liście, ale nie skakał
-                    if(!(r.name in res) || r.rank < res[r.name]) res[r.name] = r.rank;   // DSQ = 9999, przerywa serię
-                });
+                const res = contestRanks(rows);   // DSQ = 9999, przerywa serię
                 contests.push({c, z, res});
             }));
         const names = [...new Set(contests.flatMap(x => Object.keys(x.res)))], out = {};
@@ -3612,7 +3646,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     let _stkData = null;
     function renderStreaks() {
         const box = document.getElementById('streaks-box'); if(!box || !_stkData || isHidden('page-records-main')) return;
-        const {out, count, last, live} = computeStreaks(_stkData.allR, _stkData.allC, _stkSkipAbsent);
+        const {out, count, last, live} = computeStreaks(_stkData.allR, _stkData.allC, _stkSkipAbsent), SS = computeWC(_stkData.allR, _stkData.allC).seasons;
         const where = x => `${esc((x.c.loc||'').replace(/\s*HS\s*\d+$/i,''))} ${shortDate(x.c.date)}${parseDate(x.c.date) ? '.' + parseDate(x.c.date).y : ''}`;
         const who = x => `${flagImg(nationIn(x.name, x.to.z.kadry))} <a class="plink" onclick="openProfile('${q(x.name)}')"><b>${esc(x.name)}</b></a>`;
         box.innerHTML = `<div class="stk-head"><h2>🔥 Serie z rzędu w Pucharze Świata</h2>
@@ -3627,6 +3661,9 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
                     : '<div class="hill-empty">Nikt nie ma jeszcze serii co najmniej 2.</div>'}
                     <div class="stk-act"><span>🔥 Trwające serie</span>${active.length ? active.map(x => `<div>${who(x)} <b class="stk-cnt">${x.len}</b></div>`).join('') : '<em>brak</em>'}</div>
                 </div>`; }).join('')}</div>
+            <h2>🟡 Żółty plastron lidera</h2><div class="stk-sub">Liczą się starty lidera PŚ w plastronie. Pierwszy konkurs sezonu jest bez plastronu, więc seria nie przechodzi na kolejny sezon.</div><div class="stk-grid">${bibCards(SS)}</div>
+            <h2>📅 Rekordy jednego sezonu</h2><div class="stk-grid">${seasonRecordCards(SS)}</div>
+            <h2>🥊 Przewagi w konkursie</h2><div class="stk-grid">${marginCards(SS)}</div>
             <h2>⭐ Rekordy specjalne</h2>`;
     }
     window.stkMode = function(v) { _stkSkipAbsent = v; renderStreaks(); };
@@ -3634,11 +3671,330 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     let _stkRefs = null, _stkTimer = null;
     function stkWatch(on) {
         if(!on) { if(_stkRefs) _stkRefs.forEach(([ref, cb]) => ref.off('value', cb)); _stkRefs = null; return; }
-        if(_stkRefs) { renderStreaks(); return; }
+        if(_stkRefs) { renderStreaks(); renderAllTime(); renderChances(); return; }
         const got = {};
-        const mk = (path, k) => { const ref = db.ref(path), cb = s => { got[k] = s.val() || {}; if(got.allR && got.allC) { _stkData = {allR:got.allR, allC:got.allC}; clearTimeout(_stkTimer); _stkTimer = setTimeout(renderStreaks, 120); } }; ref.on('value', cb); return [ref, cb]; };
-        document.getElementById('streaks-box').innerHTML = '<div class="card hill-loading">Liczenie serii…</div>';
+        const mk = (path, k) => { const ref = db.ref(path), cb = s => { got[k] = s.val() || {}; if(got.allR && got.allC) { _stkData = {allR:got.allR, allC:got.allC}; clearTimeout(_stkTimer); _stkTimer = setTimeout(() => { renderStreaks(); renderAllTime(); renderChances(); }, 120); } }; ref.on('value', cb); return [ref, cb]; };
+        ['streaks-box','alltime-box','chances-box'].forEach(id => document.getElementById(id).innerHTML = '<div class="card hill-loading">Liczenie…</div>');
         _stkRefs = [mk('wyniki', 'allR'), mk('kalendarze', 'allC')];
+    }
+
+    // ============================================================
+    // PUCHAR ŚWIATA ALL TIME + PUNKTY PO X KONKURSACH + REKORDY SEZONU
+    // ============================================================
+    // miejsca w zakończonym konkursie; kto nie skakał (DNS / puste skoki), tego nie ma na liście; DSQ = 9999
+    function contestRanks(rows) {
+        const res = {};
+        getRanks(rows).forEach(r => {
+            if(!r.name || r.name === 'Wybierz...' || r.status === 'DNS') return;
+            if(!r.status && !(parseFloat(r.total) > 0) && distVal(r.s1) === null && distVal(r.s2) === null) return;
+            if(!(r.name in res) || r.rank < res[r.name]) res[r.name] = r.rank;
+        });
+        return res;
+    }
+    // każdy sezon osobno: punkty narastająco po kolejnych konkursach PŚ
+    function computeWC(allR, allC) {
+        const gid = mainFisGid(), newest = (seasonsSorted()[0]||{})._key; let live = null;
+        const seasons = Object.values(allSeasons).map(z => {
+            let comps = compsOfSeason(z, allC).filter(c => c.type === 'konkurs');
+            if(gid && comps.some(c => c.standings && c.standings[gid])) comps = comps.filter(c => c.standings && c.standings[gid]);   // te same konkursy co w tabeli PŚ
+            const S = {z, key:z._key, name:String(z.name||'').replace(/^sezon\s*/i,''), planned:comps.length, first:(comps[0]||{}).date, contests:[], tops:[], P:{}, done: z._key !== newest || !!(gid && z.finished_standings && z.finished_standings[gid])};
+            comps.forEach(c => {
+                const rows = rowsOf(allR, c.id); if(!rows.some(r => (parseFloat(r.total)||0) > 0)) return;
+                if(!wcFinished(c, rows)) { live = c; return; }
+                const res = contestRanks(rows), i = S.contests.length; S.contests.push(c);
+                const tk = getRanks(rows).filter(r => !r.status && r.name && r.name !== 'Wybierz...' && parseFloat(r.total) > 0), ta = tk.length > 1 ? parseFloat(tk[0].total) : 0, tb = tk.length > 1 ? parseFloat(tk[1].total) : 0;
+                S.tops[i] = tk.length > 1 ? {a:ta, b:tb, d:Math.round((ta - tb)*10)/10, win:tk.filter(r => r.rank === 1).map(r => r.name), second:tk.filter(r => r.rank === 2).map(r => r.name)} : null;
+                Object.entries(res).forEach(([n, rank]) => {
+                    const p = S.P[n] || (S.P[n] = {name:n, pts:[], ranks:[], starts:0, w:0, s:0, t:0, total:0});
+                    p.starts++; if(rank === 1) p.w++; if(rank === 2) p.s++; if(rank === 3) p.t++;
+                    p.pts[i] = rank <= (c.qLimit||30) ? (FIS_PTS[rank-1]||0) : 0; p.ranks[i] = rank;
+                });
+            });
+            Object.values(S.P).forEach(p => { p.cum = []; let a = 0; S.contests.forEach((c, i) => { a += p.pts[i]||0; p.cum.push(a); }); p.total = a; });
+            let lv = null, lr = 0; Object.values(S.P).sort((a,b) => b.total - a.total).forEach((p,i) => { if(p.total !== lv) { lr = i+1; lv = p.total; } p.pos = lr; });
+            return S;
+        }).filter(S => S.contests.length).sort((a,b) => cmpDate(a.first, b.first));
+        return {seasons, gid, live};
+    }
+    // stan po x konkursach w danym sezonie
+    function afterX(S, p, x) {
+        const n = Math.min(x, S.contests.length); let w = 0, pod = 0;
+        for(let i = 0; i < n; i++) { const r = p.ranks[i]; if(r === 1) w++; if(r <= 3) pod++; }
+        return {pts: n ? p.cum[n-1] : 0, w, pod};
+    }
+    function rankBy(list, val) { list.sort((a,b) => val(b) - val(a)); let lv = null, lr = 0; list.forEach((x,i) => { const v = val(x); if(v !== lv) { lr = i+1; lv = v; } x.rank = lr; }); return list; }
+    const _at = {tab:'rank', base:null, x:null, lines:null, exp:{}}; let _wc = null;
+    function plKonk(n) { return n === 1 ? 'konkurs' : (n%10 >= 2 && n%10 <= 4 && (n%100 < 10 || n%100 >= 20)) ? 'konkursy' : 'konkursów'; }
+    function atWho(name, kadry) { return `${flagImg(kadry ? nationIn(name, kadry) : latestNationOf(jumperByName(name)?._key))} <a class="plink" onclick="openProfile('${q(name)}')"><b>${esc(name)}</b></a>`; }
+    function atMore(k, len, lim) { return len > lim ? `<button class="btn hill-toggle" onclick="_at.exp['${k}']=!_at.exp['${k}'];renderAllTime()">${_at.exp[k] ? '▲ Pokaż mniej' : `▼ Pokaż wszystkich (${len})`}</button>` : ''; }
+    function atDiff(d) { return d > 0 ? `<span class="mv up">+${d}</span>` : d < 0 ? `<span class="mv down">${d}</span>` : '<span class="mv eq">=</span>'; }
+
+    function renderAllTime() {
+        const box = document.getElementById('alltime-box'); if(!box || !_stkData || isHidden('page-alltime')) return;
+        _wc = computeWC(_stkData.allR, _stkData.allC);
+        const SS = _wc.seasons;
+        document.querySelectorAll('#at-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === _at.tab));
+        if(!SS.length) { box.innerHTML = '<div class="card hill-empty">Nie ma jeszcze żadnego zakończonego konkursu Pucharu Świata.</div>'; return; }
+        const live = _wc.live ? `<div class="stk-sub"><b>${esc(_wc.live.loc||'')} trwa – doliczy się po zakończeniu.</b></div>` : '';
+        if(_at.tab === 'rank') { box.innerHTML = live + atRankHtml(SS); return; }
+        if(!_at.base || !SS.some(S => S.key === _at.base)) _at.base = SS[SS.length-1].key;
+        const B = SS.find(S => S.key === _at.base), maxX = Math.max(...SS.map(S => S.contests.length));
+        const x = Math.max(1, Math.min(maxX, _at.x || B.contests.length));
+        box.innerHTML = `${live}<div class="card at-bar">
+                ${_at.tab === 'cmp' ? `<label>Sezon: <select onchange="_at.base=this.value;_at.x=null;_at.lines=null;renderAllTime()">${SS.slice().reverse().map(S => `<option value="${esc(S.key)}" ${S.key===B.key?'selected':''}>${esc(S.name)}</option>`).join('')}</select></label>` : ''}
+                <div class="at-x"><span>Po <b id="at-xn">${x}</b> <span id="at-xk">${plKonk(x).replace('konkursy','konkursach').replace('konkursów','konkursach').replace(/^konkurs$/,'konkursie')}</span></span>
+                    <input type="range" min="1" max="${maxX}" value="${x}" oninput="atSetX(+this.value)"></div>
+                <button class="btn" onclick="atSetX(null)">Tyle, ile teraz (${B.contests.length})</button>
+            </div><div id="at-body"></div>`;
+        atBody();
+    }
+    window.atTab = function(t) { _at.tab = t; renderAllTime(); };
+    window.atSetX = function(v) {
+        _at.x = v; if(v === null) { renderAllTime(); return; }
+        document.getElementById('at-xn').innerText = v; document.getElementById('at-xk').innerText = v === 1 ? 'konkursie' : 'konkursach'; atBody();
+    };
+
+    function atRankHtml(SS) {
+        const A = {};
+        SS.forEach(S => Object.values(S.P).forEach(p => {
+            const a = A[p.name] || (A[p.name] = {name:p.name, total:0, seasons:0, starts:0, w:0, s:0, t:0, titles:0, best:null});
+            a.total += p.total; a.seasons++; a.starts += p.starts; a.w += p.w; a.s += p.s; a.t += p.t;
+            if(S.done && p.pos === 1 && p.total > 0) a.titles++;
+            if(!a.best || p.total > a.best.total) a.best = {total:p.total, S, pos:p.pos};
+        }));
+        const list = rankBy(Object.values(A), a => a.total), lim = 20, rows = _at.exp.rank ? list : list.slice(0, lim), n = SS.reduce((a,S) => a + S.contests.length, 0);
+        return `<div class="nc-podium">${list.slice(0,3).map((a,i) => `<div class="nc-pod nc-pod-${i+1}"><div class="nc-pod-place">${['🥇','🥈','🥉'][i]} ${a.rank}. miejsce</div><div class="nc-pod-name">${atWho(a.name)}</div><div class="nc-pod-pts">${a.total} pkt</div></div>`).join('')}</div>
+            <div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="width:56px;">Poz.</th><th style="text-align:left;">Zawodnik</th><th>Punkty</th><th title="Wygrane klasyfikacje generalne PŚ (zakończone sezony)">🏆 PŚ</th><th>🥇</th><th>🥈</th><th>🥉</th><th>Podia</th><th>Starty</th><th title="Średnia punktów na start">Śr. pkt</th><th>Sezony</th><th style="width:190px;">Najlepszy sezon</th></tr></thead><tbody>
+            ${rows.map(a => `<tr class="${posClass(a.rank)}"><td><b>${a.rank}</b></td><td style="text-align:left;">${atWho(a.name)}</td><td><b>${a.total}</b></td><td>${a.titles||'—'}</td><td>${a.w}</td><td>${a.s}</td><td>${a.t}</td><td>${a.w+a.s+a.t}</td><td>${a.starts}</td><td>${(a.total/a.starts).toFixed(1)}</td><td>${a.seasons}</td><td style="font-size:.8rem;">${esc(a.best.S.name)}: <b>${a.best.total}</b> pkt (${a.best.pos}.)</td></tr>`).join('')}
+            </tbody></table></div>${atMore('rank', list.length, lim)}
+            <div class="stk-sub">Suma punktów PŚ (100–80–60…) z ${n} zakończonych konkursów indywidualnych, sezony: ${SS.map(S => esc(S.name)).join(', ')}.</div>`;
+    }
+
+    function atBody() {
+        const body = document.getElementById('at-body'); if(!body || !_wc) return;
+        const SS = _wc.seasons, B = SS.find(S => S.key === _at.base) || SS[SS.length-1], maxX = Math.max(...SS.map(S => S.contests.length)), x = Math.max(1, Math.min(maxX, _at.x || B.contests.length));
+        const short = S => S.contests.length < x;
+        let html = '';
+        if(_at.tab === 'cmp') {
+            // wiersze: zawodnicy sezonu bazowego, kolumny: ich własny dorobek po x konkursach w każdym sezonie
+            const bi = SS.indexOf(B), others = SS.slice(0, bi).reverse().slice(0, 4);
+            const list = rankBy(Object.values(B.P).map(p => ({p, ...afterX(B, p, x)})), r => r.pts), lim = 20, rows = _at.exp.cmp ? list : list.slice(0, lim);
+            html += `<div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="width:56px;">Poz.</th><th style="text-align:left;">Zawodnik</th><th>${esc(B.name)}</th>${others.map((S,i) => `<th>${esc(S.name)}</th>${i === 0 ? '<th title="Różnica do poprzedniego sezonu zawodnika">Zmiana</th>' : ''}`).join('')}<th>🥇</th><th>Podia</th><th style="width:60px;" title="Linia na wykresie">📈</th></tr></thead><tbody>
+                ${rows.map(r => `<tr class="${posClass(r.rank)}"><td><b>${r.rank}</b></td><td style="text-align:left;">${atWho(r.p.name, B.z.kadry)}</td><td><b>${r.pts}</b></td>${others.map((S,i) => { const o = S.P[r.p.name], v = o ? afterX(S, o, x).pts : null; return `<td>${v === null ? '<span class="muted">—</span>' : v}${v !== null && short(S) ? '*' : ''}</td>${i === 0 ? `<td>${v === null ? '<span class="mv mv-new">NOWY</span>' : atDiff(r.pts - v)}</td>` : ''}`; }).join('')}<td>${r.w}</td><td>${r.pod}</td><td>${atLineBtn(B, r.p.name)}</td></tr>`).join('')}
+                </tbody></table></div>${atMore('cmp', list.length, lim)}
+                ${others.length ? '' : '<div class="stk-sub">Nie ma wcześniejszego sezonu do porównania – wybierz nowszy sezon z listy.</div>'}`;
+            if(short(B)) html = `<div class="scoring-info warn">W sezonie ${esc(B.name)} rozegrano na razie ${B.contests.length} ${plKonk(B.contests.length)}, więc tabela pokazuje jego stan po ${B.contests.length}.</div>` + html;
+        } else {
+            // ranking wszystkich par zawodnik + sezon po x konkursach (tylko sezony, które mają już x konkursów)
+            const list = rankBy(SS.filter(S => !short(S)).flatMap(S => Object.values(S.P).map(p => ({S, p, ...afterX(S, p, x)}))).filter(r => r.pts > 0), r => r.pts), lim = 20, rows = _at.exp.start ? list : list.slice(0, lim), last = SS[SS.length-1];
+            html += `<div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="width:56px;">Poz.</th><th style="text-align:left;">Zawodnik</th><th>Sezon</th><th>Punkty</th><th title="Procent punktów możliwych do zdobycia">% max</th><th>🥇</th><th>Podia</th><th style="width:170px;">Koniec sezonu</th><th style="width:60px;" title="Linia na wykresie">📈</th></tr></thead><tbody>
+                ${rows.map(r => `<tr class="${posClass(r.rank)} ${r.S === last ? 'at-now' : ''}"><td><b>${r.rank}</b></td><td style="text-align:left;">${atWho(r.p.name, r.S.z.kadry)}</td><td>${esc(r.S.name)}${r.S === last && !r.S.done ? ' <span class="badge red" style="margin:0;">TERAZ</span>' : ''}</td><td><b>${r.pts}</b></td><td>${Math.round(r.pts / x)}%</td><td>${r.w}</td><td>${r.pod}</td><td style="font-size:.82rem;">${r.S.done ? `<b>${r.p.total}</b> pkt (${r.p.pos}.)` : '<span class="muted">sezon trwa</span>'}</td><td>${atLineBtn(r.S, r.p.name)}</td></tr>`).join('') || '<tr><td colspan="9">Brak punktów.</td></tr>'}
+                </tbody></table></div>${atMore('start', list.length, lim)}`;
+            const sk = SS.filter(short); if(sk.length) html += `<div class="stk-sub">Pominięte, bo nie mają jeszcze ${x} konkursów: ${sk.map(S => `${esc(S.name)} (${S.contests.length})`).join(', ')}.</div>`;
+        }
+        if(_at.tab === 'cmp' && SS.some(short)) html += `<div class="stk-sub">* w tamtym sezonie było mniej niż ${x} konkursów, więc to jego wynik końcowy.</div>`;
+        body.innerHTML = html + atChart(SS, B, x);
+    }
+    const atKey = (S, n) => S.key + '|' + n;
+    function atLineBtn(S, n) { const on = atLines().includes(atKey(S, n)); return `<button class="at-line ${on?'on':''}" title="${on?'Usuń z wykresu':'Pokaż na wykresie'}" onclick="atToggle('${q(atKey(S, n))}')">${on?'✓':'+'}</button>`; }
+    // domyślnie: 3 najlepszych wybranego sezonu + zwycięzcy 3 poprzednich
+    function atLines() {
+        if(_at.lines) return _at.lines;
+        const SS = _wc.seasons, B = SS.find(S => S.key === _at.base) || SS[SS.length-1], top = S => Object.values(S.P).sort((a,b) => b.total - a.total);
+        return _at.lines = [...top(B).slice(0,3).map(p => atKey(B, p.name)), ...SS.filter(S => S !== B).reverse().slice(0,3).map(S => atKey(S, top(S)[0].name))];
+    }
+    window.atToggle = function(k) { const l = atLines(), i = l.indexOf(k); if(i >= 0) l.splice(i, 1); else { if(l.length >= 8) return alert('Na wykresie zmieści się 8 linii – usuń najpierw jedną.'); l.push(k); } atBody(); };
+    function atChart(SS, B, x) {
+        const lines = atLines().map((k,i) => { const j = k.indexOf('|'), S = SS.find(z => z.key === k.slice(0, j)), p = S && S.P[k.slice(j+1)]; return p ? {k, S, p, col:CHART_COLORS[i % CHART_COLORS.length]} : null; }).filter(Boolean);
+        if(!lines.length) return '<div class="card hill-empty">Dodaj zawodników do wykresu przyciskiem + w tabeli.</div>';
+        const n = Math.max(2, ...lines.map(l => l.p.cum.length)), W = 1000, H = 400, L = 56, R = 190, T = 20, Bt = 44;
+        const raw = Math.max(10, ...lines.map(l => l.p.total)) / 5, p10 = Math.pow(10, Math.floor(Math.log10(raw))), st = [1,2,5,10].map(m => m*p10).find(v => v >= raw), max = Math.ceil(raw * 5 / st) * st;
+        const X = i => L + i * (W-L-R) / n, Y = v => T + (H-T-Bt) * (1 - v/max);
+        let g = ''; for(let v = 0; v <= max; v += st) g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" class="ch-grid"/><text x="${L-8}" y="${Y(v)+4}" class="ch-ylab">${v}</text>`;
+        for(let i = 1; i <= n; i += Math.ceil(n/20)) g += `<text x="${X(i)}" y="${H-Bt+20}" class="ch-ylab" style="text-anchor:middle">${i}</text>`;
+        g += `<text x="${(L+W-R)/2}" y="${H-4}" class="ch-ylab" style="text-anchor:middle">numer konkursu w sezonie</text><line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${H-Bt}" stroke="#e0263b" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+        const ends = lines.map(l => {
+            const pts = [[0,0], ...l.p.cum.map((v,i) => [i+1, v])];
+            g += `<g><polyline points="${pts.map(([i,v]) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="${l.col}" stroke-width="${l.S === B ? 4 : 2.5}" ${l.S === B ? '' : 'stroke-dasharray="7 5"'} stroke-linejoin="round"/>${pts.slice(1).map(([i,v]) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${n > 25 ? 2.5 : 4}" fill="${l.col}"><title>${esc(l.p.name)} ${esc(l.S.name)} – po ${i}. konkursie: ${v} pkt</title></circle>`).join('')}</g>`;
+            return {y:Y(l.p.total), col:l.col, t:`${l.p.name} ${l.S.name} (${l.p.total})`};
+        }).sort((a,b) => a.y - b.y);
+        for(let i = 1; i < ends.length; i++) if(ends[i].y - ends[i-1].y < 16) ends[i].y = ends[i-1].y + 16;
+        const over = ends[ends.length-1].y - (H - Bt); if(over > 0) ends.forEach(e => e.y -= over);
+        ends.forEach(e => g += `<text x="${W-R+10}" y="${e.y+4}" class="ch-end" fill="${e.col}">${esc(e.t)}</text>`);
+        return `<div class="card chart-card"><h3 style="margin:0;">📈 Punkty po kolejnych konkursach</h3>
+            <div class="ch-legend">${lines.map(l => `<span class="ch-leg"><i style="background:${l.col}"></i>${esc(l.p.name)} ${esc(l.S.name)}<button class="at-x-btn" title="Usuń" onclick="atToggle('${q(l.k)}')">✕</button></span>`).join('')}</div>
+            <svg viewBox="0 0 ${W} ${H}" class="season-chart">${g}</svg><div class="stk-sub" style="margin:4px 0 0;">Linia ciągła: ${esc(B.name)}, przerywana: inne sezony. Czerwona kreska: po ${x} ${x === 1 ? 'konkursie' : 'konkursach'}. Zawodników dodajesz przyciskiem + w tabeli.</div></div>`;
+    }
+
+    // ---- rekordy jednego sezonu, plastronu i przewag (na stronie Rekordy)
+    function recCard(d) {
+        const list = d.list, tied = list.filter(r => r.rank === 1), lim = 5, rows = _stkExp[d.k] ? list : list.slice(0, lim);
+        return `<div class="card stk-card ${d.cls||''}"><h3>${d.ico} ${d.title}</h3>${list.length ? `<div class="stk-top"><div class="stk-num">${d.txt(list[0])}</div><div>${tied.slice(0,3).map(r => `<div class="stk-who">${d.who(r)}${d.small ? ` <small>${d.small(r)}</small>` : ''}</div>`).join('')}${tied.length > 3 ? `<small>i ${tied.length-3} innych</small>` : ''}</div></div>
+            <table class="hill-table"><tbody>${rows.map(r => `<tr class="${posClass(r.rank)}"><td class="hr-rank">${r.rank}.</td><td class="hr-name">${d.who(r)}${d.on && d.on(r) ? ' <span class="stk-live">trwa</span>' : ''}<div class="stk-range">${d.sub(r)}</div></td><td class="hr-val">${d.txt(r)}</td></tr>`).join('')}</tbody></table>
+            ${list.length > lim ? `<button class="btn hill-toggle" onclick="_stkExp['${d.k}']=!_stkExp['${d.k}'];renderStreaks()">${_stkExp[d.k] ? '▲ Pokaż mniej' : `▼ Pokaż wszystkie (${list.length})`}</button>` : ''}` : `<div class="hill-empty">${d.empty||'Brak danych.'}</div>`}</div>`;
+    }
+    const recWhere = c => `${esc((c.loc||'').replace(/\s*HS\s*\d+$/i,''))} ${shortDate(c.date)}${parseDate(c.date) ? '.' + parseDate(c.date).y : ''}`;
+    function seasonRecordCards(SS) {
+        const all = SS.flatMap(S => Object.values(S.P).map(p => ({S, p}))), base = {who:r => atWho(r.p.name, r.S.z.kadry), small:r => esc(r.S.name), on:r => !r.S.done, sub:r => `${esc(r.S.name)} · ${r.S.contests.length} ${plKonk(r.S.contests.length)}`};
+        const mk = (o, f, txt = f, src = all) => recCard({...base, ...o, txt, list:rankBy(src.filter(r => f(r) > 0).map(r => ({...r})), f)});
+        const avg = r => Math.round(r.p.total / r.S.contests.length * 10) / 10;
+        return mk({k:'sw', ico:'🥇', title:'Najwięcej zwycięstw w sezonie', cls:'s-win'}, r => r.p.w)
+            + mk({k:'sp', ico:'🏅', title:'Najwięcej podiów w sezonie', cls:'s-pod'}, r => r.p.w + r.p.s + r.p.t)
+            + mk({k:'spt', ico:'💯', title:'Najwięcej punktów w sezonie'}, r => r.p.total)
+            + mk({k:'sav', ico:'📊', title:'Najwyższa średnia punktów na konkurs', sub:r => `${esc(r.S.name)} · ${r.p.total} pkt / ${r.S.contests.length} ${plKonk(r.S.contests.length)}`, empty:'Żaden sezon nie ma jeszcze 5 konkursów.'}, avg, r => avg(r).toFixed(1), all.filter(r => r.S.contests.length >= 5));
+    }
+    // plastron: lider PŚ przed konkursem, który w nim wystartował; pierwszy konkurs sezonu jest bez plastronu
+    function computeBib(SS) {
+        const tot = {}, runs = [];
+        SS.forEach(S => {
+            const cur = {};
+            S.contests.forEach((c, i) => {
+                if(!i) return;
+                const P = Object.values(S.P), max = Math.max(...P.map(p => p.cum[i-1])), lead = max > 0 ? P.filter(p => p.cum[i-1] === max && p.ranks[i] !== undefined) : [];
+                Object.keys(cur).forEach(n => { if(!lead.some(p => p.name === n)) delete cur[n]; });
+                lead.forEach(({name:n}) => {
+                    const t = tot[n] || (tot[n] = {name:n, len:0, w:0, seasons:new Set()}); t.len++; t.seasons.add(S.name); if(S.P[n].ranks[i] === 1) t.w++;
+                    if(!cur[n]) runs.push(cur[n] = {name:n, len:0, S, from:c}); cur[n].len++; cur[n].to = c;
+                });
+            });
+            Object.values(cur).forEach(r => r.on = !S.done && S.P[r.name].pos === 1);
+        });
+        const best = {}; runs.forEach(r => { if(!best[r.name] || r.len > best[r.name].len) best[r.name] = r; });
+        return {runs:rankBy(Object.values(best), r => r.len), tot:rankBy(Object.values(tot), r => r.len)};
+    }
+    function bibCards(SS) {
+        const b = computeBib(SS), empty = 'Nikt nie startował jeszcze w plastronie.';
+        return recCard({k:'bibr', ico:'🟡', title:'Konkursy w żółtym plastronie z rzędu', cls:'s-win', list:b.runs, txt:r => r.len, who:r => atWho(r.name, r.S.z.kadry), small:r => esc(r.S.name), on:r => r.on, sub:r => r.len === 1 ? recWhere(r.from) : `${recWhere(r.from)} – ${recWhere(r.to)}`, empty})
+            + recCard({k:'bibt', ico:'🎽', title:'Konkursy w żółtym plastronie', cls:'s-win', list:b.tot, txt:r => r.len, who:r => atWho(r.name), sub:r => `${[...r.seasons].map(esc).join(', ')} · wygrane w plastronie: ${r.w}`, empty});
+    }
+    function marginCards(SS) {
+        const all = SS.flatMap(S => S.contests.map((c, i) => ({S, c, t:S.tops[i]}))).filter(x => x.t);
+        const o = {txt:r => r.t.d.toFixed(1), who:r => r.t.win.map(n => atWho(n, r.S.z.kadry)).join(' i '), sub:r => `${r.t.d ? `przed: ${r.t.second.map(esc).join(', ')} (${r.t.a.toFixed(1)} : ${r.t.b.toFixed(1)})` : `remis, po ${r.t.a.toFixed(1)}`} · ${recWhere(r.c)}`};
+        return recCard({...o, k:'mmax', ico:'🥊', title:'Największa przewaga nad 2. miejscem', cls:'s-win', list:rankBy(all.map(x => ({...x})), r => r.t.d).filter(r => r.t.d > 0)})
+            + recCard({...o, k:'mmin', ico:'🤏', title:'Najmniejsza przewaga nad 2. miejscem', cls:'s-pod', list:rankBy(all.map(x => ({...x})), r => -r.t.d)});
+    }
+
+    // ============================================================
+    // ELO + SZANSE NA PUCHAR ŚWIATA
+    // ============================================================
+    const ELO0 = 1500, ELO_K = 80, ELO_KS = 120;
+    // jeden konkurs = pojedynek każdego z każdym; DSQ i nieobecność nie zmieniają ELO
+    function eloStep(map, list, K) {
+        const n = list.length; if(n < 2) return {};
+        const d = {};
+        list.forEach(a => { let s = 0; list.forEach(b => { if(a !== b) s += (a.rank < b.rank ? 1 : a.rank === b.rank ? .5 : 0) - 1/(1 + Math.pow(10, ((map[b.n] ?? ELO0) - (map[a.n] ?? ELO0))/400)); }); d[a.n] = K * s/(n-1); });
+        list.forEach(a => map[a.n] = (map[a.n] ?? ELO0) + d[a.n]);
+        return d;
+    }
+    function computeElo(SS) {
+        const all = {}, info = {}, bySeason = {};
+        SS.forEach(S => {
+            const m = {}, h = {}; bySeason[S.key] = {elo:m, hist:h};
+            S.contests.forEach((c, i) => {
+                const list = Object.values(S.P).filter(p => p.ranks[i] !== undefined && p.ranks[i] < 9999).map(p => ({n:p.name, rank:p.ranks[i]}));
+                const d = eloStep(all, list, ELO_K); eloStep(m, list, ELO_KS);
+                list.forEach(({n, rank}) => {
+                    const f = info[n] || (info[n] = {name:n, starts:0, peak:0});
+                    f.starts++; if(all[n] !== undefined && all[n] > f.peak) { f.peak = all[n]; f.peakAt = c; }
+                    (h[n] = h[n] || []).push({rank, d:d[n]||0, c});
+                });
+            });
+        });
+        return {all, info, bySeason};
+    }
+    // szanse: symulacja reszty sezonu tysiące razy
+    function mulberry(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s>>>15, 1|s); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0) / 4294967296; }; }
+    function seasonOutlook(SS, allC, gid) {
+        const z = seasonsSorted()[0]; if(!z) return null;
+        const S = SS.find(x => x.key === z._key) || null, prev = SS.filter(x => x.key !== z._key).pop() || null;
+        const comps = compsOfSeason(z, allC).filter(c => c.type === 'konkurs' && !(gid && c.standings && c.standings[gid] === false));
+        const doneIds = new Set(S ? S.contests.map(c => c.id) : []), today = todayStr(), rows = _stkData.allR;
+        const left = comps.filter(c => {
+            if(doneIds.has(c.id)) return false;
+            const rr = rowsOf(rows, c.id); if(rr.some(r => (parseFloat(r.total)||0) > 0) && wcFinished(c, rr)) return false;   // rozegrany, ale niezaliczany do PŚ
+            return !parseDate(c.date) || dateKey(c.date).slice(0,10) >= today;
+        });
+        const played = S ? S.contests.length : 0, guess = !comps.length && prev ? prev.contests.length : null;
+        return {z, S, prev, played, left:left.length, guess, rem: guess !== null ? guess : left.length, name:String(z.name||'').replace(/^sezon\s*/i,''), done: !!(S && S.done), limit:(left[0]||{}).qLimit||30};
+    }
+    let _simCache = {};
+    function simulateWC(O, elo, rem) {
+        const kn = Object.keys(O.z.kadry||{}).map(k => (globalSkoczkowie.find(j => j._key === k)||{}).name).filter(Boolean);
+        const names = [...new Set([...(kn.length ? kn : Object.keys(O.prev ? O.prev.P : {})), ...Object.keys(O.S ? O.S.P : {})])];
+        const se = (elo.bySeason[O.z._key]||{elo:{}, hist:{}}), w = O.played/(O.played + 16);
+        const J = names.map(n => {
+            const p = O.S && O.S.P[n], pp = O.prev && O.prev.P[n], st = p ? p.starts : 0, tot = (elo.info[n]||{starts:0}).starts, e = elo.all[n] ?? ELO0, s = se.elo[n];
+            const prior = pp ? pp.starts/O.prev.contests.length : .5;
+            return {name:n, pts:p ? p.total : 0, elo:e, se:s, tot, r: s === undefined ? e : e*(1-w) + s*w, sd: 30 + 60/Math.sqrt(1+st) + 100/Math.sqrt(1+tot), att:(st + 2*prior)/(O.played + 2), win:0, pod:0, sum:0, next:0};
+        });
+        const n = J.length; if(!n) return [];
+        const key = JSON.stringify([rem, O.limit, J.map(j => [j.name, j.pts, Math.round(j.r*10), j.att, j.tot])]); if(_simCache.key === key) return _simCache.J;
+        let h = 0; for(let i = 0; i < key.length; i++) h = Math.imul(h, 31) + key.charCodeAt(i) | 0;
+        const R = mulberry(h), sims = rem ? Math.max(2500, Math.min(10000, Math.round(3e6/(rem*n)))) : 1;
+        const pts = new Float64Array(n), r = new Float64Array(n), v = new Float64Array(n), idx = J.map((_, i) => i);
+        for(let k = 0; k < sims; k++) {
+            for(let i = 0; i < n; i++) { pts[i] = J[i].pts; r[i] = J[i].r + J[i].sd * Math.sqrt(-2*Math.log(R()+1e-12)) * Math.cos(2*Math.PI*R()); }
+            for(let g = 0; g < rem; g++) {
+                for(let i = 0; i < n; i++) v[i] = R() < J[i].att ? r[i] - 173.72*Math.log(-Math.log(R()+1e-12)) : -1e9;
+                idx.sort((a,b) => v[b] - v[a]);
+                for(let x = 0; x < n && x < O.limit && x < 30 && v[idx[x]] > -1e8; x++) pts[idx[x]] += FIS_PTS[x];
+                if(g === 0 && v[idx[0]] > -1e8) J[idx[0]].next++;
+            }
+            let top = 0; for(let i = 0; i < n; i++) if(pts[i] > top) top = pts[i];
+            if(!top) continue;
+            const best = []; for(let i = 0; i < n; i++) { J[i].sum += pts[i]; if(pts[i] === top) best.push(i); let above = 0; for(let q = 0; q < n; q++) if(pts[q] > pts[i]) above++; if(above < 3 && pts[i] > 0) J[i].pod++; }
+            best.forEach(i => J[i].win += 1/best.length);
+        }
+        const lead = Math.max(...J.map(j => j.pts));
+        J.forEach(j => {
+            j.win /= sims; j.pod /= sims; j.next /= sims; j.exp = j.sum/sims;
+            j.out = j.pts + 100*rem < lead;
+            j.sure = j.pts > 0 && J.every(o => o === j || o.pts + 100*rem < j.pts);
+        });
+        J.sort((a,b) => b.win - a.win || b.exp - a.exp || b.r - a.r);
+        _simCache = {key, J}; return J;
+    }
+    function pctTxt(p) { return p <= 0 ? '&lt;0.1%' : p >= .9995 ? '&gt;99.9%' : p < .001 ? '&lt;0.1%' : (p*100).toFixed(1) + '%'; }
+    const _ch = {tab:'win', rem:null, sort:'all', season:null, exp:{}};
+    window.chTab = function(t) { _ch.tab = t; renderChances(); };
+    window.chRem = function(v) { _ch.rem = v; renderChances(); };
+    function chMore(k, len, lim) { return len > lim ? `<button class="btn hill-toggle" onclick="_ch.exp['${k}']=!_ch.exp['${k}'];renderChances()">${_ch.exp[k] ? '▲ Pokaż mniej' : `▼ Pokaż wszystkich (${len})`}</button>` : ''; }
+    function renderChances() {
+        const box = document.getElementById('chances-box'); if(!box || !_stkData || isHidden('page-chances')) return;
+        document.querySelectorAll('#ch-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === _ch.tab));
+        const {seasons:SS, gid, live} = computeWC(_stkData.allR, _stkData.allC);
+        if(!SS.length) { box.innerHTML = '<div class="card hill-empty">Nie ma jeszcze żadnego zakończonego konkursu Pucharu Świata, więc nie ma z czego policzyć ELO.</div>'; return; }
+        const elo = computeElo(SS);
+        const note = live ? `<div class="stk-sub"><b>${esc(live.loc||'')} trwa – ELO i szanse przeliczą się po zakończeniu.</b></div>` : '';
+        box.innerHTML = note + (_ch.tab === 'win' ? chWinHtml(SS, elo, gid) : chEloHtml(SS, elo));
+    }
+    function chWinHtml(SS, elo, gid) {
+        const O = seasonOutlook(SS, _stkData.allC, gid); if(!O) return '';
+        const kadry = O.z.kadry && Object.keys(O.z.kadry).length ? O.z.kadry : null, tr = O.done ? 0 : (_ch.rem ?? O.rem);
+        const J = simulateWC(O, elo, tr); if(!J.length) return '<div class="card hill-empty">Brak zawodników w tym sezonie.</div>';
+        if(!tr && !O.played) return `<div class="card hill-empty">Sezon ${esc(O.name)} nie ma jeszcze konkursów w kalendarzu.</div>`;
+        const cell = j => j.sure ? '🏆 100%' : j.out ? '0%' : pctTxt(j.win), lim = 20, rows = _ch.exp.win ? J : J.slice(0, lim);
+        const info = O.done ? `Sezon ${esc(O.name)} jest zakończony.` : O.guess !== null && _ch.rem === null ? `Kalendarz sezonu ${esc(O.name)} jest pusty, więc przyjmuję tyle konkursów, ile było w sezonie ${esc(O.prev.name)}.`
+            : !tr ? 'W kalendarzu nie ma już kolejnych konkursów. Jeśli będą, dodaj je albo przesuń suwak.' : '';
+        return `${O.done ? '' : `<div class="card at-bar"><div class="at-x"><span>Zostało konkursów: <b id="ch-rn">${tr}</b></span><input type="range" min="0" max="${Math.max(30, O.rem)}" value="${tr}" oninput="document.getElementById('ch-rn').innerText=this.value" onchange="chRem(+this.value)"></div>
+                <button class="btn" onclick="chRem(null)">${O.guess !== null ? 'Domyślnie' : 'Według kalendarza'} (${O.rem})</button></div>`}
+            ${info ? `<div class="scoring-info warn">${info}</div>` : ''}
+            <div class="nc-podium">${J.slice(0,3).map((j,i) => `<div class="nc-pod nc-pod-${i+1}"><div class="nc-pod-place">${['Faworyt','2. faworyt','3. faworyt'][i]}</div><div class="nc-pod-name">${atWho(j.name, kadry)}</div><div class="nc-pod-pts ch-big">${cell(j)}</div></div>`).join('')}</div>
+            <div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="width:56px;">Poz.</th><th style="text-align:left;">Zawodnik</th><th style="width:230px;">Szansa na PŚ</th><th>TOP 3 PŚ</th><th>Punkty</th><th title="Średni wynik na koniec sezonu ze wszystkich symulacji">Prognoza pkt</th><th>ELO</th><th>ELO sezon</th><th title="Szansa na zwycięstwo w najbliższym konkursie">Wygra następny</th></tr></thead><tbody>
+            ${rows.map((j,i) => `<tr class="${posClass(i+1)}"><td><b>${i+1}</b></td><td style="text-align:left;">${atWho(j.name, kadry)}</td><td><div class="ch-bar"><i style="width:${j.sure ? 100 : j.out ? 0 : Math.max(1, j.win*100)}%"></i><b>${cell(j)}</b></div></td><td>${tr ? pctTxt(j.pod) : j.pod ? 'tak' : '—'}</td><td><b>${j.pts}</b></td><td>${Math.round(j.exp)}</td><td>${Math.round(j.elo)}${j.tot < 5 ? '<span class="muted" title="Mniej niż 5 startów – ELO jest jeszcze niepewne">?</span>' : ''}</td><td>${j.se === undefined ? '<span class="muted">—</span>' : Math.round(j.se)}</td><td>${tr ? pctTxt(j.next) : '—'}</td></tr>`).join('')}
+            </tbody></table></div>${chMore('win', J.length, lim)}
+            <div class="stk-sub">Sezon ${esc(O.name)}, rozegrane: ${O.played}. Strona rozgrywa resztę sezonu tysiące razy: startuje z obecnych punktów, a siłę zawodników bierze z ELO ogólnego i sezonowego (im dalej w sezon, tym ważniejsze sezonowe). Uwzględnia też, jak często ktoś startuje. 0% i 100% pojawiają się tylko wtedy, gdy jest to pewne matematycznie. „?” = mniej niż 5 startów.</div>`;
+    }
+    function chEloHtml(SS, elo) {
+        const S = SS.find(x => x.key === _ch.season) || SS[SS.length-1], B = elo.bySeason[S.key], seas = _ch.sort === 'season';
+        const list = rankBy(Object.values(elo.info).filter(f => !seas || B.elo[f.name] !== undefined).map(f => { const h = (B.hist[f.name]||[]).slice(-5); return {...f, v:Math.round(elo.all[f.name] ?? ELO0), s:B.elo[f.name] === undefined ? null : Math.round(B.elo[f.name]), h, form:Math.round(h.reduce((a,x) => a + x.d, 0))}; }), f => seas ? f.s : f.v);
+        const lim = 20, rows = _ch.exp.elo ? list : list.slice(0, lim);
+        return `<div class="card at-bar"><label>Sezon: <select onchange="_ch.season=this.value;renderChances()">${SS.slice().reverse().map(x => `<option value="${esc(x.key)}" ${x === S ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+                <div class="seg"><button class="${seas?'':'on'}" onclick="_ch.sort='all';renderChances()">Według ELO ogólnego</button><button class="${seas?'on':''}" onclick="_ch.sort='season';renderChances()">Według ELO sezonu</button></div></div>
+            <div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="width:56px;">Poz.</th><th style="text-align:left;">Zawodnik</th><th>ELO ogólne</th><th>ELO ${esc(S.name)}</th><th title="Zmiana ELO ogólnego w ostatnich 5 startach wybranego sezonu">Forma</th><th style="width:210px;">Ostatnie 5 miejsc</th><th>Rekord ELO</th><th>Starty</th></tr></thead><tbody>
+            ${rows.map(f => `<tr class="${posClass(f.rank)}"><td><b>${f.rank}</b></td><td style="text-align:left;">${atWho(f.name)}</td><td><b>${f.v}</b>${f.starts < 5 ? '<span class="muted">?</span>' : ''}</td><td>${f.s === null ? '<span class="muted">—</span>' : `<b>${f.s}</b>`}</td><td>${f.h.length ? atDiff(f.form) : '<span class="muted">—</span>'}</td><td>${f.h.map(x => `<span class="ch-r ${x.rank <= 3 ? 'r'+x.rank : ''}" title="${esc(x.c.loc||'')} ${shortDate(x.c.date)}">${x.rank}</span>`).join('') || '<span class="muted">—</span>'}</td><td>${Math.round(f.peak)}</td><td>${f.starts}</td></tr>`).join('')}
+            </tbody></table></div>${chMore('elo', list.length, lim)}
+            <div class="stk-sub">Każdy zaczyna od 1500. Konkurs to pojedynek każdego z każdym: za wyprzedzenie mocniejszego rywala zyskujesz dużo, za przegraną ze słabszym dużo tracisz. ELO ogólne zbiera wszystkie sezony, ELO sezonu zaczyna co roku od 1500, więc pokazuje formę. Liczą się konkursy indywidualne PŚ. DSQ i nieobecność nie zmieniają ELO.</div>`;
     }
 
     // ============================================================
