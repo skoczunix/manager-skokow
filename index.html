@@ -714,6 +714,26 @@ body.is-admin .th-date{width:190px}
 .date-edit small{color:#a15c00;font-size:.7rem}
 @keyframes rowNew{from{background:#fff3a8}to{background:transparent}}
 tr.row-new td{animation:rowNew 2.5s ease-out}
+
+/* SERIE Z RZĘDU */
+.stk-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.stk-head h2{margin:0}
+.stk-sub{font-size:.82rem;color:var(--muted);margin:6px 0 16px}
+.stk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:14px}
+.stk-card{margin:0;border-top:5px solid var(--primary)}
+.stk-card.s-win{border-top-color:var(--gold)}
+.stk-card.s-pod{border-top-color:var(--bronze)}
+.stk-top{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#061533,#1450a8);color:#fff;border-radius:12px;padding:12px 18px}
+.stk-num{font-family:'Roboto Condensed',sans-serif;font-weight:700;font-size:3.4rem;line-height:1;color:#ffd400;min-width:48px;text-align:center}
+.stk-who{font-size:1.1rem}
+.stk-top small{color:#c8d8f5;font-weight:600}
+.stk-on{background:rgba(255,255,255,.16);border-radius:999px;padding:1px 8px;font-size:.7rem;font-weight:800}
+.stk-range{font-size:.72rem;color:var(--muted);margin-top:2px}
+.stk-act{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;align-items:center}
+.stk-act>span{font-weight:800;font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--accent)}
+.stk-act em{color:var(--muted)}
+.stk-cnt{background:#fff1df;color:#b45f00;border-radius:999px;padding:1px 8px}
+@media(max-width:760px){.stk-grid{grid-template-columns:1fr}.stk-num{font-size:2.6rem}}
 </style>
 </head>
 <body>
@@ -722,7 +742,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v41</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v42</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -902,7 +922,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
 
     <!-- REKORDY -->
     <div id="page-records-main" class="hidden">
-        <h2>Rekordy Historyczne</h2>
+        <div id="streaks-box"></div>
         <div class="admin-only hidden card">
             <div style="display:flex;gap:10px;">
                 <input type="text" class="search-input" id="rec-name-in" placeholder="Kto" style="width:150px;flex-shrink:0;">
@@ -2610,6 +2630,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         if(p==='page-h2h') renderH2HPage();
         if(p==='page-season-stats') renderSeasonStats();
         if(p==='page-home') scheduleHomeNews();
+        stkWatch(p==='page-records-main');
         if(p==='page-calendar') document.getElementById('calendar-season-name').innerText = (allSeasons[activeSeasonKey]||{}).name || '';
         window.scrollTo(0,0);
     }
@@ -2882,7 +2903,7 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v41';
+    const PK_VER = 'v42';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
@@ -3528,6 +3549,96 @@ tr.row-new td{animation:rowNew 2.5s ease-out}
         const a = document.createElement('a');
         a.href = url; a.download = `wyniki_${(c.loc||'konkurs').replace(/[^\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ-]+/g,'_')}_${c.date||''}.png`;
         document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    // ============================================================
+    // SERIE Z RZĘDU (automatycznie) – tylko indywidualne konkursy Pucharu Świata, wszystkie sezony
+    // ============================================================
+    const STREAKS = [
+        {k:'win',  max:1,  ico:'🥇', title:'Zwycięstwa z rzędu', cls:'s-win'},
+        {k:'pod',  max:3,  ico:'🏅', title:'Podia z rzędu',      cls:'s-pod'},
+        {k:'t5',   max:5,  ico:'⭐', title:'TOP 5 z rzędu',      cls:''},
+        {k:'t10',  max:10, ico:'🔟', title:'TOP 10 z rzędu',     cls:''}
+    ];
+    let _stkSkipAbsent = false; const _stkExp = {};
+    // konkurs zakończony? Starsze – zawsze; dzisiejszy – gdy wszyscy zakwalifikowani mają skok w 2. serii
+    function wcFinished(c, rows) {
+        if(!rows.some(r => (parseFloat(r.total)||0) > 0)) return false;
+        const p = parseDate(c.date);
+        if(!p || dateKey(c.date).slice(0,10) < todayStr()) return true;
+        const ctx = scoringCtx(c), act = rows.filter(r => !r.status && r.name && r.name !== 'Wybierz...');
+        if(act.some(r => distVal(r.s1) === null)) return false;
+        const first = getRanks(act.map(r => ({...r, total: jumpNote(r, 's1', 'style1', 'gate1', ctx) || 0})));
+        const q = c.isKO && act.some(r => r.koQ) ? act.filter(r => r.koQ) : first.filter(r => r.rank <= (c.qLimit||30));
+        return q.every(r => distVal(r.s2) !== null);
+    }
+    function computeStreaks(allR, allC, skipAbsent) {
+        const contests = []; let live = null;
+        Object.values(allSeasons).map(z => ({z, comps: compsOfSeason(z, allC).filter(c => c.type === 'konkurs')})).filter(x => x.comps.length)
+            .sort((a,b) => cmpDate(a.comps[0].date, b.comps[0].date))
+            .forEach(({z, comps}) => comps.forEach(c => {
+                const rows = rowsOf(allR, c.id);
+                if(!rows.some(r => (parseFloat(r.total)||0) > 0)) return;
+                if(!wcFinished(c, rows)) { live = c; return; }
+                const res = {};
+                getRanks(rows).forEach(r => {
+                    if(!r.name || r.name === 'Wybierz...' || r.status === 'DNS') return;
+                    if(!r.status && !(parseFloat(r.total) > 0) && distVal(r.s1) === null && distVal(r.s2) === null) return;   // na liście, ale nie skakał
+                    if(!(r.name in res) || r.rank < res[r.name]) res[r.name] = r.rank;   // DSQ = 9999, przerywa serię
+                });
+                contests.push({c, z, res});
+            }));
+        const names = [...new Set(contests.flatMap(x => Object.keys(x.res)))], out = {};
+        STREAKS.forEach(s => {
+            const best = [], active = [];
+            names.forEach(n => {
+                let cur = null, top = null;
+                contests.forEach(x => {
+                    const rank = x.res[n];
+                    if(rank === undefined) { if(!skipAbsent) cur = null; return; }
+                    if(rank > s.max) { cur = null; return; }
+                    if(!cur) cur = {name:n, len:0, from:x}; 
+                    cur.len++; cur.to = x;
+                    if(!top || cur.len > top.len || (cur.len === top.len && top.from === cur.from)) top = {...cur};
+                });
+                if(top && top.len >= 2) best.push({...top, on: !!cur && cur.from === top.from && cur.len === top.len});
+                if(cur && cur.len >= 2) active.push(cur);
+            });
+            [best, active].forEach(l => { l.sort((a,b) => b.len - a.len || cmpDate(a.to.c.date, b.to.c.date) || a.name.localeCompare(b.name,'pl')); let lv = -1, lr = 0; l.forEach((x,i) => { if(x.len !== lv) { lr = i+1; lv = x.len; } x.rank = lr; }); });
+            out[s.k] = {best, active};
+        });
+        return {out, count:contests.length, last:contests[contests.length-1], live};
+    }
+    let _stkData = null;
+    function renderStreaks() {
+        const box = document.getElementById('streaks-box'); if(!box || !_stkData || isHidden('page-records-main')) return;
+        const {out, count, last, live} = computeStreaks(_stkData.allR, _stkData.allC, _stkSkipAbsent);
+        const where = x => `${esc((x.c.loc||'').replace(/\s*HS\s*\d+$/i,''))} ${shortDate(x.c.date)}${parseDate(x.c.date) ? '.' + parseDate(x.c.date).y : ''}`;
+        const who = x => `${flagImg(nationIn(x.name, x.to.z.kadry))} <a class="plink" onclick="openProfile('${q(x.name)}')"><b>${esc(x.name)}</b></a>`;
+        box.innerHTML = `<div class="stk-head"><h2>🔥 Serie z rzędu w Pucharze Świata</h2>
+                <div class="seg"><button class="${_stkSkipAbsent?'':'on'}" onclick="stkMode(false)" title="Opuszczony konkurs kończy serię">Konkursy z rzędu</button><button class="${_stkSkipAbsent?'on':''}" onclick="stkMode(true)" title="Opuszczony konkurs nie przerywa serii">Starty z rzędu</button></div></div>
+            <div class="stk-sub">${count} ${count === 1 ? 'konkurs indywidualny' : (count%10 >= 2 && count%10 <= 4 && (count%100 < 10 || count%100 >= 20)) ? 'konkursy indywidualne' : 'konkursów indywidualnych'} PŚ ze wszystkich sezonów${last ? ` · ostatni: ${where(last)}` : ''}. ${_stkSkipAbsent ? 'Opuszczony konkurs nie przerywa serii.' : 'Opuszczony konkurs kończy serię.'}${live ? ` <b>${esc(live.loc||'')} trwa – doliczy się po zakończeniu.</b>` : ''}</div>
+            <div class="stk-grid">${STREAKS.map(s => {
+                const {best, active} = out[s.k], top = best[0], tied = best.filter(x => x.rank === 1), lim = 5, rows = _stkExp[s.k] ? best : best.slice(0, lim);
+                return `<div class="card stk-card ${s.cls}"><h3>${s.ico} ${s.title}</h3>
+                    ${top ? `<div class="stk-top"><div class="stk-num">${top.len}</div><div>${tied.slice(0,3).map(x => `<div class="stk-who">${who(x)}${x.on ? ' <span class="stk-on">🔥 trwa</span>' : ''}</div>`).join('')}${tied.length > 3 ? `<small>i ${tied.length - 3} innych</small>` : tied.length === 1 ? `<small>${where(top.from)} – ${where(top.to)}</small>` : ''}</div></div>
+                    <table class="hill-table"><tbody>${rows.map(x => `<tr class="${posClass(x.rank)}"><td class="hr-rank">${x.rank}.</td><td class="hr-name">${who(x)}${x.on ? ' 🔥' : ''}<div class="stk-range">${where(x.from)} – ${where(x.to)}</div></td><td class="hr-val">${x.len}</td></tr>`).join('')}</tbody></table>
+                    ${best.length > lim ? `<button class="btn hill-toggle" onclick="_stkExp['${s.k}']=!_stkExp['${s.k}'];renderStreaks()">${_stkExp[s.k] ? '▲ Pokaż mniej' : `▼ Pokaż wszystkie (${best.length})`}</button>` : ''}`
+                    : '<div class="hill-empty">Nikt nie ma jeszcze serii co najmniej 2.</div>'}
+                    <div class="stk-act"><span>🔥 Trwające serie</span>${active.length ? active.map(x => `<div>${who(x)} <b class="stk-cnt">${x.len}</b></div>`).join('') : '<em>brak</em>'}</div>
+                </div>`; }).join('')}</div>
+            <h2>⭐ Rekordy specjalne</h2>`;
+    }
+    window.stkMode = function(v) { _stkSkipAbsent = v; renderStreaks(); };
+    // nasłuch działa tylko, gdy strona Rekordy jest otwarta – każda zmiana wyników od razu przelicza serie
+    let _stkRefs = null, _stkTimer = null;
+    function stkWatch(on) {
+        if(!on) { if(_stkRefs) _stkRefs.forEach(([ref, cb]) => ref.off('value', cb)); _stkRefs = null; return; }
+        if(_stkRefs) { renderStreaks(); return; }
+        const got = {};
+        const mk = (path, k) => { const ref = db.ref(path), cb = s => { got[k] = s.val() || {}; if(got.allR && got.allC) { _stkData = {allR:got.allR, allC:got.allC}; clearTimeout(_stkTimer); _stkTimer = setTimeout(renderStreaks, 120); } }; ref.on('value', cb); return [ref, cb]; };
+        document.getElementById('streaks-box').innerHTML = '<div class="card hill-loading">Liczenie serii…</div>';
+        _stkRefs = [mk('wyniki', 'allR'), mk('kalendarze', 'allC')];
     }
 
     // ============================================================
