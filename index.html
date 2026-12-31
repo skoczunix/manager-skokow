@@ -806,6 +806,31 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
 .aq-line{display:block;margin-top:14px;font-size:.9rem;cursor:pointer}.aq-line select{width:auto}
 .aq-sub{margin:6px 0 0 28px;font-size:.88rem;color:var(--muted)}.aq-sub input{width:70px}
 .aq-info{font-size:.85rem;font-weight:600}.aq-ok{color:#0a8a3a;font-weight:800}.aq-warn{color:#b45f00;font-weight:800}.aq-info .btn{padding:5px 10px;margin-left:4px}
+
+/* PODSUMOWANIE ROKU */
+@media(min-width:761px){nav button{padding:9px 9px;font-size:.75rem;letter-spacing:.3px}}
+#yr-title select{width:auto;font:inherit;padding:2px 10px;color:var(--accent)}
+.yr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.yr-tile{background:linear-gradient(135deg,#061533,#1450a8);color:#fff;border-radius:14px;padding:14px 12px;text-align:center;min-width:0}
+.yr-tile b{display:block;font-family:'Roboto Condensed',sans-serif;font-size:1.75rem;line-height:1.1;color:#ffd400;overflow-wrap:anywhere}
+.yr-tile b.sm{font-size:1.25rem;line-height:1.55}.yr-tile b.xs{font-size:1rem;line-height:1.9}
+#year-box .hill-table{display:table;width:100%}
+.yr-tile span{display:block;font-weight:700;font-size:.8rem;margin-top:4px}
+.yr-tile small{display:block;color:#c8d8f5;font-size:.72rem;margin-top:3px}
+.yr-aw{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:18px}
+.yr-award{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:14px;border-left:5px solid var(--gold)}
+.yr-award i{font-style:normal;font-size:2rem;flex-shrink:0}
+.yr-award span{font-size:.7rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.yr-award small{color:var(--muted);font-size:.78rem}
+.yr-an{font-size:1.02rem;line-height:1.5}
+.yr-pick{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.yr-pick label{font-weight:700}.yr-pick select{width:auto}.yr-nm{font-size:1.4rem}
+.yr-bars{display:grid;gap:7px}.yr-bar{display:grid;grid-template-columns:190px 1fr 34px;gap:10px;align-items:center}
+.yr-bar>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yr-bar>div{display:flex;gap:2px;height:24px}
+.yr-bar i{font-style:normal;font-weight:800;font-size:.76rem;line-height:24px;text-align:center;border-radius:4px;color:#1b2433}
+.yr-bar i.g{background:#ffd84d}.yr-bar i.s{background:#c3ccd8}.yr-bar i.b{background:#e0a679}
+.yr-bar>b{text-align:right}
+@media(min-width:1000px){.yr-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.yr-tiles{grid-template-columns:1fr 1fr;gap:8px}.yr-tile b{font-size:1.4rem}#year-box .chart-card,#yr-one{overflow-x:auto}#year-box .season-chart{min-width:680px}.yr-aw{grid-template-columns:1fr}.yr-bar{grid-template-columns:115px 1fr 26px}.tscroll table.at-table.yr-nat{min-width:0}}
 </style>
 </head>
 <body>
@@ -814,7 +839,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v49</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v50</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -828,6 +853,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <button onclick="showPage('page-chances')">🎯 SZANSE</button>
     <button onclick="showPage('page-h2h')">⚔️ PORÓWNANIE</button>
     <button onclick="showPage('page-records-main')">🎖️ REKORDY</button>
+    <button onclick="showPage('page-year')" id="nav-year">🎆 PODSUMOWANIE</button>
     <button onclick="showPage('page-galeria')">🏆 GALERIA SŁAW</button>
 </nav>
 
@@ -1111,6 +1137,12 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         <h2>🎯 Szanse i ELO</h2>
         <div class="seg at-tabs" id="ch-tabs"><button data-t="win" onclick="chTab('win')">Szanse na Puchar Świata</button><button data-t="elo" onclick="chTab('elo')">Ranking ELO</button></div>
         <div id="chances-box"></div>
+    </div>
+
+    <!-- PODSUMOWANIE ROKU -->
+    <div id="page-year" class="hidden">
+        <h2 id="yr-title">🎆 Podsumowanie roku</h2>
+        <div id="year-box"></div>
     </div>
 
     <!-- PORÓWNANIE -->
@@ -2825,7 +2857,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         if(p==='page-h2h') renderH2HPage();
         if(p==='page-season-stats') renderSeasonStats();
         if(p==='page-home') scheduleHomeNews();
-        stkWatch(p==='page-records-main' || p==='page-alltime' || p==='page-chances');
+        stkWatch(p==='page-records-main' || p==='page-alltime' || p==='page-chances' || p==='page-year');
         if(p==='page-calendar') document.getElementById('calendar-season-name').innerText = (allSeasons[activeSeasonKey]||{}).name || '';
         window.scrollTo(0,0);
     }
@@ -3098,7 +3130,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v49';
+    const PK_VER = 'v50';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
@@ -3825,10 +3857,10 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     let _stkRefs = null, _stkTimer = null;
     function stkWatch(on) {
         if(!on) { if(_stkRefs) _stkRefs.forEach(([ref, cb]) => ref.off('value', cb)); _stkRefs = null; return; }
-        if(_stkRefs) { renderStreaks(); renderAllTime(); renderChances(); return; }
+        if(_stkRefs) { renderStreaks(); renderAllTime(); renderChances(); renderYear(); return; }
         const got = {};
-        const mk = (path, k) => { const ref = db.ref(path), cb = s => { got[k] = s.val() || {}; if(got.allR && got.allC) { _stkData = {allR:got.allR, allC:got.allC}; clearTimeout(_stkTimer); _stkTimer = setTimeout(() => { renderStreaks(); renderAllTime(); renderChances(); }, 120); } }; ref.on('value', cb); return [ref, cb]; };
-        ['streaks-box','alltime-box','chances-box'].forEach(id => document.getElementById(id).innerHTML = '<div class="card hill-loading">Liczenie…</div>');
+        const mk = (path, k) => { const ref = db.ref(path), cb = s => { got[k] = s.val() || {}; if(got.allR && got.allC) { _stkData = {allR:got.allR, allC:got.allC}; clearTimeout(_stkTimer); _stkTimer = setTimeout(() => { renderStreaks(); renderAllTime(); renderChances(); renderYear(); }, 120); } }; ref.on('value', cb); return [ref, cb]; };
+        ['streaks-box','alltime-box','chances-box','year-box'].forEach(id => document.getElementById(id).innerHTML = '<div class="card hill-loading">Liczenie…</div>');
         _stkRefs = [mk('wyniki', 'allR'), mk('kalendarze', 'allC')];
     }
 
@@ -3985,7 +4017,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         const list = d.list, tied = list.filter(r => r.rank === 1), lim = 5, rows = _stkExp[d.k] ? list : list.slice(0, lim);
         return `<div class="card stk-card ${d.cls||''}"><h3>${d.ico} ${d.title}</h3>${list.length ? `<div class="stk-top"><div class="stk-num">${d.txt(list[0])}</div><div>${tied.slice(0,3).map(r => `<div class="stk-who">${d.who(r)}${d.small ? ` <small>${d.small(r)}</small>` : ''}</div>`).join('')}${tied.length > 3 ? `<small>i ${tied.length-3} innych</small>` : ''}</div></div>
             <table class="hill-table"><tbody>${rows.map(r => `<tr class="${posClass(r.rank)}"><td class="hr-rank">${r.rank}.</td><td class="hr-name">${d.who(r)}${d.on && d.on(r) ? ' <span class="stk-live">trwa</span>' : ''}<div class="stk-range">${d.sub(r)}</div></td><td class="hr-val">${d.txt(r)}</td></tr>`).join('')}</tbody></table>
-            ${list.length > lim ? `<button class="btn hill-toggle" onclick="_stkExp['${d.k}']=!_stkExp['${d.k}'];renderStreaks()">${_stkExp[d.k] ? '▲ Pokaż mniej' : `▼ Pokaż wszystkie (${list.length})`}</button>` : ''}` : `<div class="hill-empty">${d.empty||'Brak danych.'}</div>`}</div>`;
+            ${list.length > lim ? `<button class="btn hill-toggle" onclick="_stkExp['${d.k}']=!_stkExp['${d.k}'];${d.re||'renderStreaks'}()">${_stkExp[d.k] ? '▲ Pokaż mniej' : `▼ Pokaż wszystkie (${list.length})`}</button>` : ''}` : `<div class="hill-empty">${d.empty||'Brak danych.'}</div>`}</div>`;
     }
     const recWhere = c => `${esc((c.loc||'').replace(/\s*HS\s*\d+$/i,''))} ${shortDate(c.date)}${parseDate(c.date) ? '.' + parseDate(c.date).y : ''}`;
     function seasonRecordCards(SS) {
@@ -4150,6 +4182,255 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
             </tbody></table></div>${chMore('elo', list.length, lim)}
             <div class="stk-sub">Każdy zaczyna od 1500. Konkurs to pojedynek każdego z każdym: za wyprzedzenie mocniejszego rywala zyskujesz dużo, za przegraną ze słabszym dużo tracisz. ELO ogólne zbiera wszystkie sezony, ELO sezonu zaczyna co roku od 1500, więc pokazuje formę. Liczą się konkursy indywidualne PŚ. DSQ i nieobecność nie zmieniają ELO.</div>`;
     }
+
+    // ============================================================
+    // PODSUMOWANIE ROKU (rok kalendarzowy, ze wszystkich sezonów)
+    // ============================================================
+    const MONTHS = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+    // do czerwca podsumowujemy poprzedni rok, od lipca bieżący
+    function defaultYear() { const n = new Date(); return n.getMonth() < 6 ? n.getFullYear() - 1 : n.getFullYear(); }
+    const _yr = {year:null, who:null, exp:{}}; let _yrD = null;
+    const yrOf = c => (parseDate(c.date)||{}).y || null;
+    const yrNat = (n, z) => nationIn(n, z && z.kadry) || latestNationOf(jumperByName(n)?._key);
+    const yrWho = n => atWho(n);
+    const yrSum = (l, f) => l.reduce((a, x) => a + f(x), 0);
+    const nf0 = n => Math.round(n).toLocaleString('pl-PL');
+    function plN(n, a, b, c) { return n === 1 ? a : (n%10 >= 2 && n%10 <= 4 && (n%100 < 10 || n%100 >= 20)) ? b : c; }
+
+    function computeYear(allR, allC, Y) {
+        const {seasons:SS, live} = computeWC(allR, allC), D = {Y, live, years:new Set(), undated:0, comps:[], jumps:[], ev:[], P:{}, prev:{}, falls:{}, dsq:{}, medals:[], teams:[]};
+        // 1) wszystkie skoki poza treningami, każdy rok (potrzebne też do życiówek)
+        const J = [];
+        Object.values(allSeasons).forEach(z => compsOfSeason(z, allC).forEach(c => {
+            if(c.type === 'trening') return;
+            const rows = rowsOf(allR, c.id), y = yrOf(c), h = hillOfComp(c), hs = parseFloat(h && h.hs) || parseFloat(((c.loc||'').match(/HS\s*(\d+)/i)||[])[1]) || null, before = J.length;
+            rows.forEach(r => jumpFieldsOf(c.type, r).forEach(([nf, fs]) => {
+                const n = r[nf]; if(!n || n === 'Wybierz...') return;
+                if(r.status === 'DSQ' && y === Y) D.dsq[n] = (D.dsq[n]||0) + 1;
+                fs.forEach(f => {
+                    const d = distVal(r[f]); if(d === null || !(d > 0)) return;
+                    if(r['f_'+f] && y === Y) D.falls[n] = (D.falls[n]||0) + 1;
+                    const def = seriesDefs(c.type).find(x => x.d === f);
+                    J.push({n, d, ok:recordDist(r, f), c, z, h, hs, y, f, st:def ? parseFloat(r[def.st])||0 : 0});
+                });
+            }));
+            if(J.length === before) return;
+            if(!y) { D.undated++; return; }
+            D.years.add(y); if(y !== Y) return;
+            D.comps.push({c, z, rows});
+            const past = dateKey(c.date).slice(0,10) < todayStr(), big = bigOf(c.type);
+            if((big || isTeamType(c.type)) && past) {
+                const rk = getRanks(rows).filter(r => !r.status && r.rank <= 3 && (parseFloat(r.total)||0) > 0);
+                (big ? D.medals : D.teams).push({c, z, pod:rk.map(r => ({rank:r.rank, total:parseFloat(r.total), team:isTeamType(c.type), nat:isTeamType(c.type) ? rowNationIn(r, z.kadry) : yrNat(r.name, z), names:jumpFieldsOf(c.type, r).map(([nf]) => r[nf]).filter(n => n && n !== 'Wybierz...'), label:r.teamName||''}))});
+            }
+        }));
+        J.sort((a,b) => cmpDate(a.c.date, b.c.date)); D.comps.sort((a,b) => cmpDate(a.c.date, b.c.date));
+        [D.medals, D.teams].forEach(l => l.sort((a,b) => cmpDate(a.c.date, b.c.date)));
+        D.jumps = J.filter(j => j.y === Y);
+        // 2) życiówki i najdłuższe skoki na skoczniach pobite w tym roku
+        const pb = {}, hill = {}; D.pb = {}; D.hillRec = {};
+        J.forEach(j => {
+            if(!j.ok || !j.y) return;
+            if(j.y === Y && pb[j.n] && j.ok > pb[j.n]) { const o = D.pb[j.n] || (D.pb[j.n] = {n:j.n, from:pb[j.n]}); o.to = j.ok; o.j = j; }
+            if(j.y <= Y) pb[j.n] = Math.max(pb[j.n]||0, j.ok);
+            const k = j.h ? j.h._key : j.c.loc, o = hill[k];
+            if(j.y === Y && o && j.ok > o.d) { const x = D.hillRec[k] || (D.hillRec[k] = {from:o.d, fromN:o.n, times:0}); x.to = j.ok; x.n = j.n; x.j = j; x.times++; }
+            if(j.y <= Y && (!o || j.ok > o.d)) hill[k] = {d:j.ok, n:j.n};
+        });
+        // rekord wpisany ręcznie w Skoczniach jest wyższy = to nie był rekord
+        Object.keys(D.hillRec).forEach(k => { const x = D.hillRec[k], man = parseFloat(x.j.h && x.j.h.recKoDist)||0; if(man > x.to) delete D.hillRec[k]; });
+        // 3) konkursy indywidualne PŚ + ELO przez całą historię
+        const all = SS.flatMap(S => S.contests.map((c, i) => ({S, c, i, y:yrOf(c), top:S.tops[i], res:Object.values(S.P).filter(p => p.ranks[i] !== undefined).map(p => ({n:p.name, rank:p.ranks[i], pts:p.pts[i]||0}))}))).sort((a,b) => cmpDate(a.c.date, b.c.date));
+        const elo = {}, seen = new Set(), won = new Set(), podded = new Set(); let start = null;
+        const blank = n => ({n, pts:0, w:0, s:0, t:0, r4:0, t5:0, t10:0, starts:0, sum:0, cnt:0, ranks:[], cum:[], best:null, lead:0});
+        D.firsts = []; D.history = false;
+        all.forEach(e => {
+            if(!e.y || e.y > Y) return;
+            const cur = e.y === Y; if(cur && !start) { start = {...elo}; D.history = seen.size > 0; }
+            const dl = eloStep(elo, e.res.filter(r => r.rank < 9999), ELO_K);
+            const T = cur ? D.P : e.y === Y-1 ? D.prev : null, k = D.ev.length; if(cur) D.ev.push(e);
+            e.res.forEach(r => {
+                if(T) {
+                    const p = T[r.n] || (T[r.n] = blank(r.n)); p.pts += r.pts; p.starts++;
+                    if(r.rank < 9999) { p.sum += r.rank; p.cnt++; if(!p.best || r.rank < p.best.rank) p.best = {rank:r.rank, e}; }
+                    if(r.rank === 1) p.w++; if(r.rank === 2) p.s++; if(r.rank === 3) p.t++; if(r.rank === 4) p.r4++; if(r.rank <= 5) p.t5++; if(r.rank <= 10) p.t10++;
+                    if(cur) { p.ranks[k] = r.rank; p.eloPeak = Math.max(p.eloPeak||0, elo[r.n] ?? ELO0); }
+                }
+                if(cur && D.history && !seen.has(r.n)) { D.firsts.push({n:r.n, k:'debiut', e}); if(D.P[r.n]) D.P[r.n].debut = true; }
+                if(cur && D.history && r.rank === 1 && !won.has(r.n)) D.firsts.push({n:r.n, k:'pierwsze zwycięstwo', e});
+                if(cur && D.history && r.rank > 1 && r.rank <= 3 && !podded.has(r.n)) D.firsts.push({n:r.n, k:'pierwsze podium', e});
+                seen.add(r.n); if(r.rank === 1) won.add(r.n); if(r.rank <= 3) podded.add(r.n);
+            });
+        });
+        const L = Object.values(D.P);
+        D.ev.forEach((e, k) => { const by = {}; e.res.forEach(r => by[r.n] = r.pts); L.forEach(p => p.cum[k] = (k ? p.cum[k-1] : 0) + (by[p.n]||0)); });
+        L.forEach(p => {
+            p.pods = p.w + p.s + p.t; p.avg = p.cnt ? p.sum/p.cnt : null; p.e0 = (start||{})[p.n] ?? ELO0; p.e1 = elo[p.n] ?? ELO0; p.dElo = Math.round(p.e1) - Math.round(p.e0);
+            const js = D.jumps.filter(j => j.n === p.n); p.jumps = js.length; p.dist = yrSum(js, j => j.d); const ok = js.filter(j => j.ok); p.far = ok.length ? ok.reduce((a,b) => b.ok > a.ok ? b : a) : null;
+        });
+        D.rank = rankBy(L, p => p.pts); const PR = rankBy(Object.values(D.prev), p => p.pts); D.prevPos = Object.fromEntries(PR.map(p => [p.n, p.rank]));
+        // 4) przebieg konkursu: miejsce po 1. serii -> miejsce końcowe
+        D.moves = []; D.leadWin = 0; D.leadCnt = 0; D.notes = [];
+        D.ev.forEach(e => {
+            const rows = rowsOf(allR, e.c.id), ctx = scoringCtx(e.c), act = rows.filter(r => !r.status && r.name && distVal(r.s1) !== null);
+            const fr = Object.fromEntries(getRanks(act.map(r => ({...r, s2:null, koQ:null, total:jumpNote(r, 's1', 'style1', 'gate1', ctx)||0}))).map(r => [r.name, r.rank]));
+            const fin = getRanks(rows).filter(r => !r.status && r.name);
+            const two = fin.some(r => distVal(r.s2) !== null);
+            fin.forEach(r => { const t = parseFloat(r.total)||0; if(t > 0) D.notes.push({n:r.name, t, e, fis:!!(ctx && ctx.fis && !ctx.error)}); if(distVal(r.s2) !== null && fr[r.name]) D.moves.push({n:r.name, a:fr[r.name], b:r.rank, up:fr[r.name] - r.rank, e}); });
+            if(two) { const ld = Object.keys(fr).filter(n => fr[n] === 1); if(ld.length) { D.leadCnt++; if(fin.some(r => r.rank === 1 && ld.includes(r.name))) D.leadWin++; } }
+        });
+        return D;
+    }
+    // najdłuższa seria w obrębie roku; opuszczony konkurs przerywa
+    function yrStreak(D, max) {
+        const out = [];
+        D.rank.forEach(p => { let len = 0, from = null, best = null; D.ev.forEach((e, k) => { const r = p.ranks[k]; if(r !== undefined && r <= max) { if(!len) from = e; len++; if(!best || len > best.len) best = {n:p.n, len, from, to:e}; } else len = 0; }); if(best && best.len > 1) out.push(best); });
+        return rankBy(out, x => x.len);
+    }
+    window.yrSet = function(y) { _yr.year = +y; _yr.who = null; renderYear(); };
+    window.yrPick = function(n) { _yr.who = n; const b = document.getElementById('yr-one'); if(b && _yrD) b.innerHTML = yrOneHtml(_yrD); };
+
+    function renderYear() {
+        const box = document.getElementById('year-box'); if(!box || !_stkData || isHidden('page-year')) return;
+        const {allR, allC} = _stkData, want = _yr.year || defaultYear();
+        let D = computeYear(allR, allC, want);
+        if(!_yr.year && !D.years.has(want) && D.years.size) D = computeYear(allR, allC, Math.max(...D.years));
+        _yrD = D; const Y = D.Y, years = [...new Set([...D.years, Y])].sort((a,b) => b-a);
+        document.getElementById('yr-title').innerHTML = `🎆 Podsumowanie roku ${years.length > 1 ? `<select id="yr-sel" onchange="yrSet(this.value)">${years.map(y => `<option ${y === Y ? 'selected' : ''}>${y}</option>`).join('')}</select>` : Y}`;
+        if(!D.comps.length) { box.innerHTML = `<div class="card hill-empty">W ${Y} roku nie ma konkursów z wynikami.</div>`; return; }
+        const E = D.ev, R = D.rank, L = R.filter(p => p.pts > 0), re = 'renderYear';
+        const ok = D.jumps.filter(j => j.ok), km = yrSum(D.jumps, j => j.d)/1000, far = [...ok].sort((a,b) => b.ok - a.ok), hills = {};
+        D.comps.forEach(({c}) => { const h = hillOfComp(c), k = h ? h._key : c.loc; (hills[k] = hills[k] || {k, h, loc:h ? h.name : c.loc, comps:0, wins:{}, best:null}).comps++; });
+        ok.forEach(j => { const o = hills[j.h ? j.h._key : j.c.loc]; if(o && (!o.best || j.ok > o.best.ok)) o.best = j; });
+        E.forEach(e => { const h = hillOfComp(e.c), o = hills[h ? h._key : e.c.loc]; if(o) e.res.filter(r => r.rank === 1).forEach(r => o.wins[r.n] = (o.wins[r.n]||0) + 1); });
+        const beyond = {}; ok.forEach(j => { if(j.hs && j.ok >= j.hs) beyond[j.n] = (beyond[j.n]||0) + 1; });
+        const winners = R.filter(p => p.w > 0), tile = (v, t, s='') => `<div class="yr-tile"><b>${v}</b><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+        const cnt = f => D.comps.filter(x => f(x.c.type)).length;
+        // ---- liczby roku
+        let h = `<div class="yr-tiles">
+            ${tile(E.length, plN(E.length, 'konkurs PŚ', 'konkursy PŚ', 'konkursów PŚ'), 'indywidualne')}
+            ${tile(D.comps.length, 'zawody łącznie', [[cnt(t => t === 'kwali'),'kwal.'],[cnt(t => isTeamType(t)),'duety i drużyny'],[cnt(t => bigOf(t) && !isTeamType(t)),'MŚ, IO, MŚL']].filter(x => x[0]).map(x => x.join(' ')).join(' · '))}
+            ${tile(nf0(D.jumps.length), plN(D.jumps.length, 'skok', 'skoki', 'skoków'))}
+            ${tile(new Set(D.jumps.map(j => j.n)).size, 'skoczków na starcie')}
+            ${tile(km.toLocaleString('pl-PL', {maximumFractionDigits:1, minimumFractionDigits:1}) + ' km', 'w powietrzu', 'suma wszystkich skoków')}
+            ${tile((yrSum(D.jumps, j => j.d)/D.jumps.length).toFixed(1) + ' m', 'średni skok')}
+            ${tile(Object.keys(hills).length, plN(Object.keys(hills).length, 'skocznia', 'skocznie', 'skoczni'))}
+            ${tile(winners.length, winners.length === 1 ? 'zwycięzca PŚ' : 'różnych zwycięzców PŚ')}
+            ${tile(yrSum(Object.values(beyond), x => x), 'skoków na HS i dalej')}
+            ${tile(D.leadCnt ? Math.round(D.leadWin/D.leadCnt*100) + '%' : '—', 'liderów po 1. serii wygrało', D.leadCnt ? `${D.leadWin} z ${D.leadCnt}` : '')}
+            ${Object.keys(D.falls).length ? tile(yrSum(Object.values(D.falls), x => x), 'upadków i podpórek') : ''}
+            ${Object.keys(D.dsq).length ? tile(yrSum(Object.values(D.dsq), x => x), 'dyskwalifikacji') : ''}
+        </div>`;
+        if(D.live && yrOf(D.live) === Y) h += `<div class="stk-sub"><b>${esc(D.live.loc||'')} trwa – punkty PŚ doliczą się po zakończeniu.</b></div>`;
+        if(L.length) {
+            // ---- skoczek roku
+            h += `<h2>👑 Skoczek roku ${Y}</h2><div class="nc-podium">${L.slice(0,3).map((p,i) => `<div class="nc-pod nc-pod-${i+1}"><div class="nc-pod-place">${['🥇','🥈','🥉'][i]} ${p.rank}. miejsce</div><div class="nc-pod-name">${yrWho(p.n)}</div><div class="nc-pod-pts">${nf0(p.pts)} pkt PŚ</div><small class="muted">${p.w} ${plN(p.w,'wygrana','wygrane','wygranych')} · ${p.pods} ${plN(p.pods,'podium','podia','podiów')}</small></div>`).join('')}</div>`;
+            // ---- nagrody
+            const minS = Math.max(3, Math.ceil(E.length*.4)), reg = R.filter(p => p.starts >= minS), aw = [];
+            const maxOf = (l, f) => { const v = Math.max(...l.map(f)); return l.length && v > 0 ? {v, l:l.filter(x => f(x) === v)} : null; };
+            const add = (ico, t, m, txt) => { if(m) aw.push([ico, t, m.l.map(x => x.n), txt(m.v, m.l[0])]); };
+            const deb = maxOf(R.filter(p => p.debut), p => p.pts); add('🌱', 'Odkrycie roku', deb, v => `${v} pkt w debiutanckim roku`);
+            add('🚀', 'Progres roku', maxOf(R.filter(p => D.prev[p.n]), p => p.pts - D.prev[p.n].pts), (v, p) => `+${v} pkt względem ${Y-1} (${D.prev[p.n].pts} → ${p.pts})`);
+            add('🎯', 'Najrówniejszy', reg.length ? {v:1, l:[reg.reduce((a,b) => b.avg !== null && b.avg < a.avg ? b : a)]} : null, (v, p) => `średnie miejsce ${p.avg.toFixed(1)} w ${p.starts} startach`);
+            add('🥈', 'Wieczny drugi', maxOf(R, p => p.s), v => `${v}× na 2. miejscu`);
+            add('😩', 'Pechowiec roku', maxOf(R, p => p.r4), v => `${v}× tuż za podium`);
+            add('🧱', 'Zawsze obecny', maxOf(R, p => p.starts), v => `${v} z ${E.length} konkursów PŚ`);
+            const st = {}; D.jumps.forEach(j => { if(j.st > 0) { const o = st[j.n] || (st[j.n] = {n:j.n, s:0, c:0}); o.s += j.st; o.c++; } });
+            const sl = Object.values(st).filter(o => o.c >= 10).map(o => ({...o, a:Math.round(o.s/o.c*10)/10})); add('🎨', 'Król stylu', maxOf(sl, o => o.a), (v, o) => `śr. nota za styl ${v.toFixed(1)} (${o.c} skoków)`);
+            add('📈', 'Największy skok ELO', maxOf(R, p => p.dElo), (v, p) => `${Math.round(p.e0)} → ${Math.round(p.e1)} (+${v})`);
+            const ups = maxOf(D.moves, m => m.up); add('🧗', 'Pościg roku', ups && {v:ups.v, l:ups.l.slice(0,1)}, (v, m) => `z ${m.a}. na ${m.b}. miejsce w 2. serii · ${recWhere(m.e.c)}`);
+            add('💥', 'Najwięcej upadków', maxOf(Object.entries(D.falls).map(([n, v]) => ({n, v})), x => x.v), v => `${v}× upadek lub podpórka`);
+            h += `<h2>🏅 Nagrody ${Y}</h2><div class="yr-aw">${aw.map(([ico, t, ns, tx]) => `<div class="yr-award"><i>${ico}</i><div><span>${t}</span><div class="yr-an">${ns.slice(0,2).map(yrWho).join('<br>')}${ns.length > 2 ? ` <small>i ${ns.length-2} ${plN(ns.length-2,'inny','innych','innych')}</small>` : ''}</div><small>${tx}</small></div></div>`).join('')}</div>`;
+            // ---- jeden zawodnik
+            h += `<h2>🔍 Rok zawodnika</h2><div class="card" id="yr-one">${yrOneHtml(D)}</div>`;
+            // ---- ranking
+            const lim = 15, rows = _yr.exp.rank ? R : R.slice(0, lim), hasPrev = Object.keys(D.prev).length > 0;
+            h += `<h2>📋 Ranking PŚ ${Y}</h2><div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="width:52px;">Poz.</th><th style="text-align:left;">Zawodnik</th><th>Punkty</th>${hasPrev ? `<th title="Zmiana punktów względem ${Y-1}">vs ${Y-1}</th>` : ''}<th>🥇</th><th>🥈</th><th>🥉</th><th>TOP 5</th><th>TOP 10</th><th>Starty</th><th>Śr. pkt</th><th>Śr. miejsce</th><th>Najdłuższy</th><th>ELO</th></tr></thead><tbody>
+                ${rows.map(p => `<tr class="${posClass(p.rank)}"><td><b>${p.rank}</b></td><td style="text-align:left;">${yrWho(p.n)}</td><td><b>${p.pts}</b></td>${hasPrev ? `<td>${D.prev[p.n] ? atDiff(p.pts - D.prev[p.n].pts) : '<span class="mv mv-new">NOWY</span>'}</td>` : ''}<td>${p.w}</td><td>${p.s}</td><td>${p.t}</td><td>${p.t5}</td><td>${p.t10}</td><td>${p.starts}</td><td>${(p.pts/p.starts).toFixed(1)}</td><td>${p.avg === null ? '—' : p.avg.toFixed(1)}</td><td>${p.far ? p.far.ok + ' m' : '—'}</td><td>${Math.round(p.e1)}</td></tr>`).join('')}</tbody></table></div>
+                ${R.length > lim ? `<button class="btn hill-toggle" onclick="_yr.exp.rank=!_yr.exp.rank;renderYear()">${_yr.exp.rank ? '▲ Pokaż mniej' : `▼ Pokaż wszystkich (${R.length})`}</button>` : ''}`;
+            h += yrChart(D, L.slice(0,6)) + yrPodBars(R);
+            // ---- miesiące
+            const ms = MONTHS.map((m, i) => { const ks = E.map((e, k) => k).filter(k => parseDate(E[k].c.date).mo === i+1); if(!ks.length) return null; const pt = {}, w = {}; ks.forEach(k => E[k].res.forEach(r => { pt[r.n] = (pt[r.n]||0) + r.pts; if(r.rank === 1) w[r.n] = (w[r.n]||0) + 1; })); const mx = Math.max(...Object.values(pt)); return {m, c:ks.length, mx, best:Object.keys(pt).filter(n => pt[n] === mx), w}; }).filter(Boolean);
+            h += `<h2>📆 Skoczek miesiąca</h2><div class="yr-aw">${ms.map(x => `<div class="yr-award"><div><span>${x.m} · ${x.c} ${plKonk(x.c)}</span><div class="yr-an">${x.best.slice(0,2).map(yrWho).join('<br>')}</div><small>${x.mx} pkt · wygrane: ${x.w[x.best[0]]||0}</small></div></div>`).join('')}</div>`;
+        }
+        // ---- rekordy roku
+        const kv = o => Object.entries(o).map(([n, v]) => ({n, v})), who = r => yrWho(r.n), card = d => recCard({re, who, sub:() => '', ...d});
+        const rng = r => `${recWhere(r.from.c)} – ${recWhere(r.to.c)}`, info = r => `${r.starts} ${plN(r.starts,'start','starty','startów')} · ${r.pts} pkt`, pk = (f) => rankBy(R.filter(p => f(p) > 0).map(p => ({...p})), f);
+        const mar = E.filter(e => e.top).map(e => ({t:e.top, e})), mo = {txt:r => r.t.d.toFixed(1), who:r => r.t.win.map(yrWho).join(' i '), sub:r => `${r.t.d ? `przed: ${r.t.second.map(esc).join(', ')}` : 'remis'} · ${recWhere(r.e.c)}`};
+        const pairs = {}; E.forEach(e => { const t = e.res.filter(r => r.rank <= 2).sort((a,b) => a.rank - b.rank); if(t.length === 2) { const k = [t[0].n, t[1].n].sort((a,b) => a.localeCompare(b,'pl')), o = pairs[k.join('|')] || (pairs[k.join('|')] = {k, v:0, w:{}}); o.v++; if(t[0].rank < t[1].rank) o.w[t[0].n] = (o.w[t[0].n]||0) + 1; } });
+        const dl = rankBy(far.map(j => ({...j, v:j.ok})), j => j.v), nt = f => rankBy(D.notes.filter(x => x.fis === f), x => x.t), one = l => { const s = new Set(); return rankBy(l.filter(x => !s.has(x.n) && s.add(x.n)), x => x.ok); };
+        h += `<h2>⚡ Rekordy ${Y}</h2><div class="stk-grid yr-grid">
+            ${card({k:'y1', ico:'✈️', title:'Najdłuższe skoki roku', cls:'s-win', list:dl.slice(0,20), txt:r => r.ok, sub:r => `${recWhere(r.c)} · ${TYPE_SHORT[r.c.type]||''}`})}
+            ${card({k:'y2', ico:'📏', title:'Najdłuższy skok każdego skoczka', list:one(far.map(j => ({...j}))), txt:r => r.ok, sub:r => recWhere(r.c)})}
+            ${card({k:'y3', ico:'🥇', title:'Najwięcej zwycięstw', cls:'s-win', list:pk(p => p.w), txt:r => r.w, sub:info})}
+            ${card({k:'y4', ico:'🏅', title:'Najwięcej podiów', cls:'s-pod', list:pk(p => p.pods), txt:r => r.pods, sub:r => `🥇 ${r.w} · 🥈 ${r.s} · 🥉 ${r.t}`})}
+            ${card({k:'y5', ico:'🔥', title:'Zwycięstwa z rzędu', cls:'s-win', list:yrStreak(D, 1), txt:r => r.len, sub:rng, empty:'Nikt nie wygrał dwa razy z rzędu.'})}
+            ${card({k:'y6', ico:'🔗', title:'Podia z rzędu', cls:'s-pod', list:yrStreak(D, 3), txt:r => r.len, sub:rng, empty:'Nikt nie był dwa razy z rzędu na podium.'})}
+            ${card({k:'y7', ico:'🔟', title:'TOP 10 z rzędu', list:yrStreak(D, 10), txt:r => r.len, sub:rng})}
+            ${nt(true).length ? card({k:'y8', ico:'💯', title:'Najwyższe noty' + (nt(false).length ? ' (punktacja FIS)' : ''), list:nt(true).slice(0,20), txt:r => r.t.toFixed(1), sub:r => recWhere(r.e.c)}) : ''}
+            ${nt(false).length ? card({k:'y9', ico:'💯', title:'Najwyższe noty' + (nt(true).length ? ' (stara punktacja)' : ''), list:nt(false).slice(0,20), txt:r => r.t.toFixed(1), sub:r => recWhere(r.e.c)}) : ''}
+            ${card({...mo, k:'y10', ico:'🥊', title:'Największe przewagi', cls:'s-win', list:rankBy(mar.filter(r => r.t.d > 0).map(x => ({...x})), r => r.t.d)})}
+            ${card({...mo, k:'y11', ico:'🤏', title:'Najciaśniejsze zwycięstwa', cls:'s-pod', list:rankBy(mar.map(x => ({...x})), r => -r.t.d)})}
+            ${card({k:'y12', ico:'🧗', title:'Największe awanse w 2. serii', list:rankBy(D.moves.filter(m => m.up > 0), m => m.up).slice(0,20), txt:r => '+' + r.up, sub:r => `z ${r.a}. na ${r.b}. · ${recWhere(r.e.c)}`, empty:'Brak awansów.'})}
+            ${card({k:'y13', ico:'🌍', title:'Najwięcej przelecianych metrów', list:pk(p => p.dist), txt:r => nf0(r.dist), sub:r => `${r.jumps} ${plN(r.jumps,'skok','skoki','skoków')}`})}
+            ${card({k:'y14', ico:'🎯', title:'Skoki na HS i dalej', list:rankBy(kv(beyond), x => x.v), txt:r => r.v, empty:'Nikt nie doleciał do HS.'})}
+            ${card({k:'y15', ico:'⚔️', title:'Pojedynek roku (razem na 1. i 2. miejscu)', cls:'s-win', list:rankBy(Object.values(pairs), x => x.v), txt:r => r.v, who:r => r.k.map(yrWho).join(' – '), sub:r => `wygrane: ${r.k.map(n => `${esc(n)} ${r.w[n]||0}`).join(', ')}`})}
+            ${card({k:'y16', ico:'🏔️', title:'Najwyższe ELO w roku', list:pk(p => Math.round(p.eloPeak||0)), txt:r => Math.round(r.eloPeak), sub:r => `na koniec: ${Math.round(r.e1)}`})}
+        </div>`;
+        // ---- pobite rekordy, pierwsze razy
+        const hr = Object.values(D.hillRec).sort((a,b) => cmpDate(a.j.c.date, b.j.c.date)), pb = rankBy(Object.values(D.pb), x => x.to - x.from);
+        const lst = (rows, k, lim = 8) => rows.length ? `<table class="hill-table"><tbody>${(_yr.exp[k] ? rows : rows.slice(0, lim)).join('')}</tbody></table>${rows.length > lim ? `<button class="btn hill-toggle" onclick="_yr.exp['${k}']=!_yr.exp['${k}'];renderYear()">${_yr.exp[k] ? '▲ Pokaż mniej' : `▼ Pokaż wszystkie (${rows.length})`}</button>` : ''}` : '<div class="hill-empty">Brak.</div>';
+        const row = (l, sub, v) => `<tr><td class="hr-name">${l}<div class="stk-range">${sub}</div></td><td class="hr-val">${v}</td></tr>`;
+        h += `<h2>🚩 Przełomy ${Y}</h2><div class="stk-grid yr-grid">
+            <div class="card stk-card s-win"><h3>🏔️ Pobite rekordy skoczni (${hr.length})</h3>${lst(hr.map(x => row(`<b>${esc(x.j.h ? x.j.h.name : x.j.c.loc)}</b>`, `${yrWho(x.n)} · ${shortDate(x.j.c.date)} · wcześniej ${x.from} m (${esc(x.fromN)})`, x.to + ' m')), 'hr')}</div>
+            <div class="card stk-card"><h3>🚀 Nowe życiówki (${pb.length})</h3>${lst(pb.map(x => row(yrWho(x.n), `${x.from} → ${x.to} m · ${recWhere(x.j.c)}`, `+${Math.round((x.to - x.from)*10)/10}`)), 'pb')}</div>
+            <div class="card stk-card s-pod"><h3>✨ Pierwszy raz w PŚ (${D.firsts.length})</h3>${D.history ? lst([...D.firsts].sort((a,b) => ['pierwsze zwycięstwo','pierwsze podium','debiut'].indexOf(a.k) - ['pierwsze zwycięstwo','pierwsze podium','debiut'].indexOf(b.k)).map(x => row(yrWho(x.n), recWhere(x.e.c), `<small>${x.k}</small>`)), 'fi') : '<div class="hill-empty">W bazie nie ma wcześniejszych konkursów, więc nie da się tego ustalić.</div>'}</div></div>`;
+        // ---- kraje i skocznie
+        const N = {}; E.forEach(e => e.res.forEach(r => { const c = yrNat(r.n, e.S.z); if(!c) return; const o = N[c] || (N[c] = {c, pts:0, w:0, pod:0, who:new Set()}); o.pts += r.pts; if(r.rank === 1) o.w++; if(r.rank <= 3) o.pod++; o.who.add(r.n); }));
+        const NL = rankBy(Object.values(N).filter(o => o.pts > 0), o => o.pts), HL = Object.values(hills).sort((a,b) => b.comps - a.comps || String(a.loc).localeCompare(String(b.loc),'pl'));
+        if(NL.length) h += `<h2>🌍 Kraje w ${Y}</h2><div class="tscroll"><table class="at-table yr-nat"><thead><tr><th style="width:52px;">Poz.</th><th style="text-align:left;">Kraj</th><th>Punkty</th><th>🥇</th><th>Podia</th><th>Skoczków</th></tr></thead><tbody>${NL.map(o => `<tr class="${posClass(o.rank)}"><td><b>${o.rank}</b></td><td style="text-align:left;">${flagImg(o.c)} <b>${esc(NAT[o.c]?.name||o.c)}</b></td><td><b>${nf0(o.pts)}</b></td><td>${o.w}</td><td>${o.pod}</td><td>${o.who.size}</td></tr>`).join('')}</tbody></table></div><div class="stk-sub">Suma punktów z konkursów indywidualnych PŚ. To nie jest Puchar Narodów, bo nie ma tu duetów i drużynówek.</div>`;
+        h += `<h2>🏔️ Skocznie ${Y}</h2><div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="text-align:left;">Skocznia</th><th>Zawody</th><th>Najdłuższy skok</th><th style="text-align:left;">Autor</th><th style="text-align:left;">Najwięcej wygranych PŚ</th></tr></thead><tbody>${HL.map(o => { const mw = Math.max(0, ...Object.values(o.wins)); return `<tr><td style="text-align:left;">${o.h ? `<a class="plink" onclick="openHill('${q(o.h.id)}')"><b>${esc(o.loc)}</b></a>` : `<b>${esc(o.loc||'?')}</b>`}${D.hillRec[o.k] ? ' <span class="badge red" style="margin:0;">REKORD</span>' : ''}</td><td>${o.comps}</td><td>${o.best ? `<b>${o.best.ok} m</b>` : '—'}</td><td style="text-align:left;">${o.best ? yrWho(o.best.n) : '—'}</td><td style="text-align:left;">${mw ? Object.keys(o.wins).filter(n => o.wins[n] === mw).slice(0,2).map(yrWho).join(', ') + ` (${mw})` : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+        // ---- wielkie imprezy, duety, drużyny
+        const pd = x => [1,2,3].map(k => `<td style="text-align:left;">${x.pod.filter(p => p.rank === k).map(p => p.team ? `${flagImg(p.nat)} <b>${esc(p.label || NAT[p.nat]?.name || '')}</b><div class="stk-range">${p.names.map(esc).join(', ')}</div>` : yrWho(p.names[0]||'')).join('<br>') || '—'}</td>`).join('');
+        const tb = l => `<div class="tscroll"><table class="t-wide at-table"><thead><tr><th style="text-align:left;">Zawody</th><th style="text-align:left;">🥇</th><th style="text-align:left;">🥈</th><th style="text-align:left;">🥉</th></tr></thead><tbody>${l.map(x => `<tr><td style="text-align:left;"><b>${esc(TYPE_LABELS[x.c.type] || TYPE_SHORT[x.c.type] || x.c.type)}</b><div class="stk-range">${recWhere(x.c)}</div></td>${pd(x)}</tr>`).join('')}</tbody></table></div>`;
+        if(D.medals.length) h += `<h2>🏆 Medale ${Y}</h2>${tb(D.medals)}`;
+        if(D.teams.length) h += `<h2>👥 Duety i drużynówki PŚ ${Y}</h2>${tb(D.teams)}`;
+        // ---- lista konkursów
+        if(E.length) { const EL = E.map(e => ({c:e.c, pod:e.res.filter(r => r.rank <= 3).map(r => ({rank:r.rank, names:[r.n]}))})), l2 = 10; h += `<h2>🗓️ Wszystkie podia PŚ ${Y}</h2>${tb(_yr.exp.ev ? EL : EL.slice(-l2))}${EL.length > l2 ? `<button class="btn hill-toggle" onclick="_yr.exp.ev=!_yr.exp.ev;renderYear()">${_yr.exp.ev ? '▲ Pokaż ostatnie 10' : `▼ Pokaż wszystkie (${EL.length})`}</button>` : ''}`; }
+        h += `<div class="stk-sub">Rok liczony od 1 stycznia do 31 grudnia, więc łączy końcówkę jednego sezonu i początek kolejnego. Punkty, zwycięstwa, serie i ELO: tylko zakończone konkursy indywidualne PŚ. Skoki, metry i rekordy odległości: wszystkie zawody i kwalifikacje oprócz treningów; do rekordów nie liczą się upadki, podpórki i DSQ.${D.undated ? ` <b>Pominięte, bo nie mają poprawnej daty: ${D.undated}.</b>` : ''}</div>`;
+        box.innerHTML = h;
+    }
+
+    function yrOneHtml(D) {
+        const R = [...D.rank].sort((a,b) => a.n.localeCompare(b.n,'pl')), n = D.P[_yr.who] ? _yr.who : D.rank[0].n, p = D.P[n], E = D.ev; _yr.who = n;
+        const beat = {}, lost = {}, hw = {}, mp = {}; E.forEach((e, k) => { const m = p.ranks[k]; if(m === undefined) return; const mo = parseDate(e.c.date).mo, me = e.res.find(r => r.n === n); mp[mo] = (mp[mo]||0) + me.pts; const h = (e.c.loc||'').replace(/\s*HS\s*\d+$/i,''); hw[h] = (hw[h]||0) + me.pts; if(m < 9999) e.res.forEach(r => { if(r.n === n || r.rank >= 9999) return; if(r.rank < m) lost[r.n] = (lost[r.n]||0) + 1; if(r.rank > m) beat[r.n] = (beat[r.n]||0) + 1; }); });
+        const top = o => { const l = Object.entries(o).filter(x => x[1] > 0).sort((a,b) => b[1]-a[1]); return l[0]; }, nem = top(lost), vic = top(beat), bh = top(hw), bm = top(mp), pb = D.pb[n];
+        const t = (v, l, s='') => `<div class="yr-tile"><b class="${/^[^\d+\-—]/.test(v) ? (v.length > 11 ? 'xs' : 'sm') : ''}">${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`, W = 1000, H = 190, mx = Math.max(10, ...p.ranks.filter(r => r < 9999)), X = k => 40 + (E.length > 1 ? k*(W-70)/(E.length-1) : (W-70)/2), yy = r => 18 + (H-50)*(r-1)/(mx-1);
+        const pts = E.map((e, k) => [k, p.ranks[k]]).filter(x => x[1] !== undefined && x[1] < 9999);
+        return `<div class="yr-pick"><label>Zawodnik: <select onchange="yrPick(this.value)">${R.map(x => `<option value="${esc(x.n)}" ${x.n === n ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label><div class="yr-nm">${yrWho(n)}</div></div>
+            <div class="yr-tiles">${t(p.rank + '.', 'miejsce w roku', D.prevPos[n] ? `rok wcześniej: ${D.prevPos[n]}.` : '')}${t(p.pts, 'punktów PŚ', `${(p.pts/p.starts).toFixed(1)} na start`)}${t(`${p.w}/${p.s}/${p.t}`, '🥇 / 🥈 / 🥉')}${t(p.starts, plN(p.starts,'start','starty','startów'), `z ${E.length}`)}${t(p.best ? p.best.rank + '.' : '—', 'najlepszy wynik', p.best ? recWhere(p.best.e.c) : '')}${t(p.far ? p.far.ok + ' m' : '—', 'najdłuższy skok', p.far ? recWhere(p.far.c) : '')}${t(nf0(p.dist) + ' m', 'przeleciane', `${p.jumps} ${plN(p.jumps,'skok','skoki','skoków')}`)}${t((p.dElo > 0 ? '+' : '') + p.dElo, 'zmiana ELO', `${Math.round(p.e0)} → ${Math.round(p.e1)}`)}${bm ? t(MONTHS[bm[0]-1], 'najlepszy miesiąc', `${bm[1]} pkt`) : ''}${bh ? t(esc(bh[0]), 'ulubiona skocznia', `${bh[1]} pkt`) : ''}${nem ? t(esc(nem[0]), 'najgorszy rywal', `był wyżej ${nem[1]}×`) : ''}${vic ? t(esc(vic[0]), 'ulubiona ofiara', `był niżej ${vic[1]}×`) : ''}${pb ? t(`+${Math.round((pb.to - pb.from)*10)/10} m`, 'poprawiona życiówka', `${pb.from} → ${pb.to} m`) : ''}</div>
+            <svg viewBox="0 0 ${W} ${H}" class="season-chart">${[...new Set([1,3,10,20,30].filter(r => r <= mx))].map(r => `<line x1="40" x2="${W-20}" y1="${yy(r)}" y2="${yy(r)}" class="ch-grid"/><text x="32" y="${yy(r)+4}" class="ch-ylab">${r}.</text>`).join('')}<polyline points="${pts.map(([k, r]) => `${X(k)},${yy(r)}`).join(' ')}" fill="none" stroke="#1450a8" stroke-width="2.5"/>${pts.map(([k, r]) => `<circle cx="${X(k)}" cy="${yy(r)}" r="${r <= 3 ? 7 : 4.5}" fill="${r === 1 ? '#f5c400' : r === 2 ? '#9aa7b8' : r === 3 ? '#c77d43' : '#1450a8'}"><title>${esc(E[k].c.loc||'')} ${shortDate(E[k].c.date)}: ${r}. miejsce</title></circle>`).join('')}<text x="${W/2}" y="${H-6}" class="ch-ylab" style="text-anchor:middle">miejsca w kolejnych konkursach PŚ</text></svg>`;
+    }
+    function yrChart(D, top) {
+        const E = D.ev, n = E.length; if(n < 2 || !top.length) return '';
+        const W = 1000, H = 400, L = 56, R = 170, T = 20, B = 44, raw = Math.max(10, top[0].pts)/5, p10 = Math.pow(10, Math.floor(Math.log10(raw))), st = [1,2,5,10].map(m => m*p10).find(v => v >= raw), max = Math.ceil(raw*5/st)*st;
+        const X = i => L + i*(W-L-R)/n, Y = v => T + (H-T-B)*(1 - v/max); let g = '';
+        for(let v = 0; v <= max; v += st) g += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" class="ch-grid"/><text x="${L-8}" y="${Y(v)+4}" class="ch-ylab">${v}</text>`;
+        // podpis miesiąca pod jego pierwszym konkursem
+        let lm = 0, lx = -99; E.forEach((e, i) => { const m = parseDate(e.c.date).mo; if(m !== lm) { lm = m; g += `<line x1="${X(i+.5)}" x2="${X(i+.5)}" y1="${H-B}" y2="${H-B+6}" stroke="#8b97a8"/>`; if(X(i) - lx > 42) { lx = X(i); g += `<text x="${X(i+.5)}" y="${H-B+22}" class="ch-ylab" style="text-anchor:middle">${MONTHS[m-1].slice(0,3).toLowerCase()}</text>`; } } });
+        const ends = top.map((p, k) => { const c = CHART_COLORS[k]; g += `<polyline points="${[[0,0], ...p.cum.map((v,i) => [i+1, v])].map(([i,v]) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`; return {y:Y(p.pts), c, t:`${p.n} (${p.pts})`}; }).sort((a,b) => a.y - b.y);
+        for(let i = 1; i < ends.length; i++) if(ends[i].y - ends[i-1].y < 17) ends[i].y = ends[i-1].y + 17;
+        const over = ends[ends.length-1].y - (H-B); if(over > 0) ends.forEach(e => e.y -= over);
+        ends.forEach(e => g += `<text x="${W-R+10}" y="${e.y+4}" class="ch-end" fill="${e.c}">${esc(e.t)}</text>`);
+        return `<div class="card chart-card"><h3 style="margin:0;">📈 Wyścig po tytuł skoczka roku</h3><svg viewBox="0 0 ${W} ${H}" class="season-chart">${g}</svg></div>`;
+    }
+    function yrPodBars(R) {
+        const l = rankBy(R.filter(p => p.pods > 0).map(p => ({...p})), p => p.pods*1e4 + p.w*100 + p.s).slice(0,10); if(!l.length) return '';
+        const m = l[0].pods, seg = (v, c) => v ? `<i class="${c}" style="width:${v/m*100}%">${v}</i>` : '';
+        return `<div class="card"><h3>🏅 Podia: kto ile i na którym miejscu</h3><div class="yr-bars">${l.map(p => `<div class="yr-bar"><span>${yrWho(p.n)}</span><div>${seg(p.w,'g')}${seg(p.s,'s')}${seg(p.t,'b')}</div><b>${p.pods}</b></div>`).join('')}</div><div class="stk-sub" style="margin:8px 0 0;">Złoty: zwycięstwa, srebrny: 2. miejsca, brązowy: 3. miejsca.</div></div>`;
+    }
+
+    document.getElementById('nav-year').innerText = '🎆 ROK ' + defaultYear();
 
     // ============================================================
     // KALENDARZ SEZONU DO PNG (styl KIS) – dla admina
