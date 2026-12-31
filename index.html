@@ -831,6 +831,34 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
 .yr-bar>b{text-align:right}
 @media(min-width:1000px){.yr-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.yr-tiles{grid-template-columns:1fr 1fr;gap:8px}.yr-tile b{font-size:1.4rem}#year-box .chart-card,#yr-one{overflow-x:auto}#year-box .season-chart{min-width:680px}.yr-aw{grid-template-columns:1fr}.yr-bar{grid-template-columns:115px 1fr 26px}.tscroll table.at-table.yr-nat{min-width:0}}
+
+/* MEDIA */
+@media(min-width:761px){nav button{padding:9px 7px;font-size:.72rem;letter-spacing:.1px}nav{gap:2px}}
+.md-login{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:5px solid var(--gold)}
+.md-login h3,.md-login p{margin:0}.md-login p{color:var(--muted);font-size:.88rem;margin-top:4px;max-width:620px}.md-login .md-err{width:100%}
+.md-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.md-row select{width:auto;max-width:100%}
+#md-code{width:170px;font-weight:800;letter-spacing:3px;text-transform:uppercase;font-size:1.1rem}#md-url{flex:1;min-width:220px}
+.md-err{color:#b3261e;font-weight:700;font-size:.88rem}
+.md-art summary{cursor:pointer;list-style:none}.md-art summary::-webkit-details-marker{display:none}
+.md-art summary h3{margin:6px 0 0}.md-art summary small{color:var(--muted);font-weight:600}
+.md-art summary h3::after{content:'▾';margin-left:8px;color:var(--muted);font-size:.9em}.md-art[open] summary h3::after{content:'▴'}
+.md-body{line-height:1.65;max-width:760px}.md-lead{font-weight:700;font-size:1.05rem}
+.md-chat{display:grid;gap:10px;margin:12px 0}.md-pair{display:grid;gap:8px;position:relative}.md-pair.off{opacity:.35}
+.md-b{padding:10px 14px;border-radius:16px;max-width:82%;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.md-q{background:#eaf0f9;color:#0b2a5b;border-bottom-left-radius:4px;justify-self:start}.md-q::before{content:'🎤 Redaktor AI';display:block;font-size:.7rem;font-weight:800;color:var(--muted)}
+.md-a{background:var(--primary);color:#fff;border-bottom-right-radius:4px;justify-self:end}
+.md-dots{opacity:.65;font-style:italic}.md-hide{justify-self:end;border:none;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.76rem}
+.md-int textarea,.md-edit textarea,.md-edit input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c5cfdd;border-radius:10px;font:inherit;font-size:16px;margin-top:8px;resize:vertical}
+.md-edit .ma-t{font-weight:800}.md-int{border-top:5px solid var(--accent)}.md-int .md-row small{flex:1}
+.md-ih{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;margin-top:6px}.md-ih span{color:var(--muted);font-weight:600}
+.md-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.md-steps>div{background:#f3f6fb;border-radius:12px;padding:12px}.md-steps .btn{margin-top:8px}.md-steps .btn:disabled{opacity:.45;cursor:default}
+.md-s{display:inline-block;background:#fff0c2;color:#7a5200;border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:800}.md-s.ok{background:#e3f6ea;color:#16794a}.md-s.no{background:#fde4e2;color:#a3211a}
+.md-lim{background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:12px 16px;margin-bottom:14px}.md-lim b{font-size:1.25rem}.md-limbar{height:10px;border-radius:6px;background:#e6ebf3;overflow:hidden;margin:8px 0}.md-limbar i{display:block;height:100%;background:#1f9d55}.md-limbar i.mid{background:#f5a300}.md-limbar i.lo{background:#e0263b}
+#page-media .hill-table{display:table;width:100%}.md-pl td,.md-pl th{text-align:center}.md-pl code,.md-set code{font-weight:800;letter-spacing:1.5px;overflow-wrap:anywhere}.md-pl input{width:20px;height:20px}
+.md-ok{list-style:none;padding:0;margin:8px 0 0;line-height:1.8}
+.md-home{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}.md-home .card{margin:0;cursor:pointer}.md-home h3{margin:8px 0 6px}.md-home p{margin:0 0 6px;font-size:.88rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:760px){.md-steps,.md-home{grid-template-columns:1fr}.md-b{max-width:92%}.md-pl .btn,.md-pl .btn-del{padding:6px 8px;font-size:.72rem}}
+#md-admin details:not(.md-art)>summary{cursor:pointer}#md-admin details:not(.md-art)>summary h3{display:inline;margin:0}#page-media .md-row .btn-add{margin:0}
 </style>
 </head>
 <body>
@@ -839,7 +867,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v50</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v51</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -854,6 +882,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <button onclick="showPage('page-h2h')">⚔️ PORÓWNANIE</button>
     <button onclick="showPage('page-records-main')">🎖️ REKORDY</button>
     <button onclick="showPage('page-year')" id="nav-year">🎆 PODSUMOWANIE</button>
+    <button onclick="showPage('page-media')" id="nav-media" class="hidden">🎤 MEDIA</button>
     <button onclick="showPage('page-galeria')">🏆 GALERIA SŁAW</button>
 </nav>
 
@@ -883,6 +912,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <!-- HOME -->
     <div id="page-home">
         <div id="home-news"></div>
+        <div id="home-media"></div>
         <div class="home-grid">
             <div>
                 <h2>Sezony</h2>
@@ -1143,6 +1173,13 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <div id="page-year" class="hidden">
         <h2 id="yr-title">🎆 Podsumowanie roku</h2>
         <div id="year-box"></div>
+    </div>
+
+    <!-- MEDIA -->
+    <div id="page-media" class="hidden">
+        <div id="md-player"></div>
+        <div id="md-admin" class="hidden"></div>
+        <div id="md-public"></div>
     </div>
 
     <!-- PORÓWNANIE -->
@@ -2851,6 +2888,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         if(p==='page-standings-selection') refreshStandingsSelection();
         if(p==='page-galeria') renderHallOfFame();
         if(p==='page-kadry') renderKadry();
+        if(p==='page-media') openMedia();
         if(p==='page-season-settings') renderSeasonSettings();
         if(p==='page-skocznie') loadHillCompCounts();
         if(p==='page-nations') renderNationsPage();
@@ -3130,7 +3168,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v50';
+    const PK_VER = 'v51';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
@@ -4431,6 +4469,187 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     }
 
     document.getElementById('nav-year').innerText = '🎆 ROK ' + defaultYear();
+
+    // ============================================================
+    // MEDIA: ARTYKUŁY I WYWIADY Z AI (serwer: Cloudflare Worker)
+    // ============================================================
+    const MD = {url:'', pub:null, code:null, me:null, st:null, err:'', health:null, ev:null, evs:[], busy:'', msg:'', dirty:false, sel:{}, find:'', timer:null, wait:{}, draft:{}};
+    try { MD.code = localStorage.getItem('skoki_kod') || null; } catch(e) {}
+    db.ref('status/mediaUrl').on('value', s => { MD.url = String(s.val()||'').replace(/\/+$/,''); mdNav(); if(MD.url) mdLoadPublic(); if(!isHidden('page-media')) openMedia(); });
+    auth.onAuthStateChanged(() => { MD.st = null; mdNav(); if(!isHidden('page-media')) openMedia(); });
+    function mdNav() { document.getElementById('nav-media').classList.toggle('hidden', !MD.url && !isAdmin); }
+    async function mdApi(path, body, who) {
+        const h = {}; if(body) h['Content-Type'] = 'application/json';
+        if(who === 'admin') h.Authorization = 'Bearer ' + await auth.currentUser.getIdToken(); if(who === 'player') h['X-Code'] = MD.code||'';
+        let r; try { r = await fetch(MD.url + path, {method:body ? 'POST' : 'GET', headers:h, body:body ? JSON.stringify(body) : undefined}); } catch(e) { throw new Error('Nie mogę połączyć się z serwerem wywiadów.'); }
+        const o = await r.json().catch(() => ({})); if(!r.ok) throw Object.assign(new Error(o.error || 'Błąd serwera ' + r.status), {status:r.status}); return o;
+    }
+    async function mdLoadPublic() { try { MD.pub = await mdApi('/public'); } catch(e) { return; } mdPublicHtml(); mdHome(); }
+    const mdDate = ts => { const d = new Date(ts); return `${_p2(d.getDate())}.${_p2(d.getMonth()+1)}.${d.getFullYear()}`; };
+    const mdText = t => String(t||'').split(/\n+/).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
+    const mdPlace = p => p && p < 99 ? `${p}. miejsce` : '';
+    const mdLog = (log, hidden, id) => log.map((x, k) => `<div class="md-pair ${hidden && hidden[k] ? 'off' : ''}">${x.r || x.q ? `<div class="md-b md-q">${[x.r, x.q].filter(Boolean).map(esc).join('<br>')}</div>` : ''}${x.a !== null ? `<div class="md-b md-a">${esc(x.a)}</div>` : ''}${id && x.a !== null ? `<button class="md-hide" onclick="mdAct('/admin/interview',{id:'${q(id)}',hide:${k}})">${hidden && hidden[k] ? 'Pokaż' : 'Ukryj'}</button>` : ''}</div>`).join('');
+
+    function openMedia() {
+        clearInterval(MD.timer); MD.timer = null;
+        document.getElementById('md-admin').classList.toggle('hidden', !isAdmin);
+        mdPublicHtml(); mdPlayerHtml(); if(isAdmin) mdAdminHtml();
+        if(!MD.url) { if(isAdmin) mdHealth(); return; }
+        mdLoadPublic(); if(isAdmin) { mdHealth(); mdEvents(); mdState(); } if(MD.code) mdLogin(true);
+        // odświeżanie tylko, gdy zakładka jest otwarta
+        MD.timer = setInterval(() => { if(isHidden('page-media')) { clearInterval(MD.timer); MD.timer = null; return; } if(document.hidden) return; if(isAdmin) mdState(); if(MD.me && !MD.busy) mdLogin(true); }, 20000);
+    }
+    // ---- część publiczna
+    function mdPublicHtml() {
+        const box = document.getElementById('md-public'), P = MD.pub; if(!box) return;
+        if(!MD.url) { box.innerHTML = '<div class="card hill-empty">Artykuły i wywiady pojawią się tu wkrótce.</div>'; return; }
+        if(!P) { box.innerHTML = '<div class="card hill-loading">Wczytywanie…</div>'; return; }
+        const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.id)), at = id => open.has(id) || MD.show === id ? 'open' : '';
+        box.innerHTML = `<h2>📰 Artykuły</h2>${P.articles.length ? P.articles.map((a, i) => `<details class="card md-art" data-id="${esc(a.id)}" ${at(a.id) || (!open.size && !MD.show && i === 0 ? 'open' : '')}><summary><span class="badge ${a.kind === 2 ? 'red' : 'green'}">${a.kind === 2 ? 'Po wywiadach' : 'Relacja'}</span> <small>${esc(a.ev||'')}</small><h3>${esc(a.title)}</h3></summary><div class="md-body"><p class="md-lead">${esc(a.lead||'')}</p>${mdText(a.body)}</div></details>`).join('') : '<div class="card hill-empty">Nie ma jeszcze artykułów.</div>'}
+            <h2>🎤 Wywiady</h2>${P.interviews.length ? P.interviews.map(i => `<details class="card md-art" data-id="${esc(i.id)}" ${at(i.id)}><summary><small>${esc(i.event||'')}</small><h3>${flagImg(latestNationOf(jumperByName(i.name)?._key))} ${esc(i.name)}${mdPlace(i.place) ? ` <span class="muted">· ${mdPlace(i.place)}</span>` : ''}</h3></summary><div class="md-chat">${mdLog(i.log)}</div></details>`).join('') : '<div class="card hill-empty">Nie ma jeszcze wywiadów.</div>'}
+            <div class="stk-sub">Pytania zadaje AI, odpowiadają zawodnicy. Artykuły pisze AI na podstawie wyników i wywiadów, a przed publikacją zatwierdza je admin.</div>`;
+    }
+    function mdHome() {
+        const box = document.getElementById('home-media'); if(!box) return; const l = MD.pub ? MD.pub.articles.slice(0, 3) : [];
+        box.innerHTML = l.length ? `<h2>🗞️ Najnowsze artykuły</h2><div class="md-home">${l.map(a => `<div class="card" onclick="mdShow('${q(a.id)}')"><span class="badge ${a.kind === 2 ? 'red' : 'green'}">${a.kind === 2 ? 'Po wywiadach' : 'Relacja'}</span><h3>${esc(a.title)}</h3><p>${esc(a.lead||'')}</p><small class="muted">${esc(a.ev||'')}</small></div>`).join('')}</div>` : '';
+    }
+    window.mdShow = function(id) { MD.show = id; showPage('page-media'); mdPublicHtml(); const d = [...document.querySelectorAll('#md-public details')].find(x => x.dataset.id === id); if(d) d.scrollIntoView({block:'start'}); MD.show = null; };
+
+    // ---- zawodnik
+    async function mdLogin(quiet) {
+        try { const o = await mdApi('/p/login', {}, 'player'); MD.me = o; MD.perr = ''; try { localStorage.setItem('skoki_kod', MD.code); } catch(e) {} }
+        catch(e) { if(e.status === 401) { MD.me = null; MD.code = null; try { localStorage.removeItem('skoki_kod'); } catch(x) {} } if(!quiet || e.status === 401) MD.perr = e.message; }
+        mdPlayerHtml();
+    }
+    window.mdEnter = function() { const v = document.getElementById('md-code').value.toUpperCase().replace(/[^A-Z0-9]/g,''); if(v.length !== 6) { MD.perr = 'Kod ma 6 znaków, np. UB4GRF.'; return mdPlayerHtml(); } MD.code = v; mdLogin(); };
+    window.mdLogout = function() { MD.code = null; MD.me = null; try { localStorage.removeItem('skoki_kod'); } catch(e) {} mdPlayerHtml(); };
+    function mdPlayerHtml() {
+        const box = document.getElementById('md-player'); if(!box) return; if(!MD.url) { box.innerHTML = ''; return; }
+        const ta = box.querySelector('textarea'), keep = ta ? {id:ta.dataset.id, v:ta.value, f:document.activeElement === ta, p:ta.selectionStart} : null, ci = document.getElementById('md-code'), cv = ci ? ci.value : '';
+        if(!MD.me) {
+            if(ci && document.activeElement === ci && !MD.perr) return;
+            box.innerHTML = `<div class="card md-login"><div><h3>🔑 Wejście dla zawodnika</h3><p>Wpisz kod od admina, żeby odpowiedzieć na pytania po konkursie. Kod jest stały.</p></div><div class="md-row"><input id="md-code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="np. UB4GRF" value="${esc(cv)}" onkeydown="if(event.key==='Enter')mdEnter()"><button class="btn btn-add" onclick="mdEnter()">Wejdź</button></div>${MD.perr ? `<div class="md-err">${esc(MD.perr)}</div>` : ''}</div>`; MD.perr = ''; return;
+        }
+        const L = MD.me.interviews, o = L.filter(i => i.status === 'open'), done = L.filter(i => i.status !== 'open');
+        const one = i => { const last = i.log[i.log.length-1], ans = i.log.filter(x => x.a !== null).length, w = MD.busy === i.id; return `<div class="card md-int"><div class="md-ih"><b>${esc(i.event||'')}</b><span>${mdPlace(i.place)} · pytanie ${Math.min(ans + 1, i.n)} z ${i.n}</span></div><div class="md-chat">${mdLog(i.log)}${w ? '<div class="md-pair"><div class="md-b md-q md-dots">Redaktor myśli…</div></div>' : ''}</div>
+            ${last.a === null ? `<textarea data-id="${esc(i.id)}" maxlength="400" rows="3" placeholder="Twoja odpowiedź…" ${w ? 'disabled' : ''} oninput="this.nextElementSibling.firstElementChild.innerText=this.value.length+'/400'"></textarea><div class="md-row"><small class="muted">0/400</small><button class="btn" ${w ? 'disabled' : ''} onclick="mdSend('${q(i.id)}','Bez komentarza.')">Bez komentarza</button><button class="btn btn-add" ${w ? 'disabled' : ''} onclick="mdSend('${q(i.id)}')">Wyślij</button></div>` : w ? '' : `<div class="md-row"><button class="btn btn-add" onclick="mdNext('${q(i.id)}')">Dalej</button></div>`}</div>`; };
+        box.innerHTML = `<div class="card md-login"><div><h3>👋 Cześć, ${esc(MD.me.name)}!</h3><p>${o.length ? 'Reporter czeka na Ciebie. Odpowiedzi zobaczą wszyscy po zatwierdzeniu przez admina, więc nie podawaj prywatnych danych.' : 'Nie masz teraz wywiadu. Zajrzyj tu po konkursie.'}</p></div><button class="btn" onclick="mdLogout()">Wyloguj</button>${MD.perr ? `<div class="md-err">${esc(MD.perr)}</div>` : ''}</div>${o.map(one).join('')}
+            ${done.length ? `<details class="card md-art" data-id="mydone" ${box.querySelector('details[open]') || MD.justDone ? 'open' : ''}><summary><h3>Twoje zakończone wywiady (${done.length})</h3></summary>${done.map(i => `<div class="md-ih"><b>${esc(i.event||'')}</b><span>${i.status === 'approved' ? '✅ opublikowany' : '⏳ czeka na zatwierdzenie'}</span></div><div class="md-chat">${mdLog(i.log)}</div>`).join('')}</details>` : ''}`;
+        if(keep && !MD.sent) { const t = [...box.querySelectorAll('textarea')].find(x => x.dataset.id === keep.id); if(t) { t.value = keep.v; t.nextElementSibling.firstElementChild.innerText = keep.v.length + '/400'; if(keep.f) { t.focus(); t.setSelectionRange(keep.p, keep.p); } } }
+        MD.sent = false; MD.perr = '';
+    }
+    function mdPut(iv) { const L = MD.me.interviews, k = L.findIndex(x => x.id === iv.id); if(k >= 0) L[k] = iv; }
+    window.mdSend = async function(id, fixed) {
+        if(MD.busy) return; const i = MD.me.interviews.find(x => x.id === id), t = [...document.querySelectorAll('#md-player textarea')].find(x => x.dataset.id === id), text = fixed || t.value.trim(); if(!text) return t.focus();
+        const n = i.log.length - 1; i.log[n].a = text; MD.busy = id; MD.sent = true; mdPlayerHtml();
+        try { await mdFollow(id, await mdApi('/p/answer', {id, n, text}, 'player')); }
+        catch(e) { MD.perr = e.message; i.log[n].a = null; MD.busy = ''; mdPlayerHtml(); const x = [...document.querySelectorAll('#md-player textarea')].find(x => x.dataset.id === id); if(x && !fixed) x.value = text; }
+    };
+    window.mdNext = async function(id) { if(MD.busy) return; MD.busy = id; mdPlayerHtml(); try { await mdFollow(id, await mdApi('/p/next', {id}, 'player')); } catch(e) { MD.perr = e.message; MD.busy = ''; mdPlayerHtml(); } };
+    // gdy AI jest zajęte, serwer podaje, ile sekund poczekać
+    async function mdFollow(id, o) {
+        for(let t = 0; o.wait && t < 15; t++) { await new Promise(r => setTimeout(r, o.wait*1000)); if(!MD.me) { MD.busy = ''; return; } o = await mdApi('/p/next', {id}, 'player'); }
+        mdPut(o.interview); MD.justDone = o.interview.status !== 'open'; MD.busy = ''; mdPlayerHtml(); if(isAdmin) mdState();
+    }
+
+    // ---- dane konkursu dla AI
+    const mdLoc = c => (c.loc||'').trim();
+    async function mdEvents() {
+        const {allR, allC} = await loadAll(); const l = [];
+        Object.values(allSeasons).forEach(z => compsOfSeason(z, allC).forEach(c => { if(['kwali','trening'].includes(c.type)) return; const rows = rowsOf(allR, c.id); if(!rows.some(r => (parseFloat(r.total)||0) > 0) || (c.type === 'konkurs' && !wcFinished(c, rows))) return; l.push({z, c}); }));
+        MD.evs = l.sort((a,b) => cmpDate(b.c.date, a.c.date)).slice(0, 15); if(!MD.evs.some(e => e.c.id === MD.ev)) { MD.ev = MD.evs[0] ? MD.evs[0].c.id : null; MD.sel = {}; } if(!MD.dirty) mdAdminHtml();
+    }
+    async function mdFacts(cid) {
+        const x = MD.evs.find(e => e.c.id === cid), {allR, allC} = await loadAll(true), {z} = x, c = Object.values(allC[z.id]||{}).find(y => y && y.id === cid) || x.c, rows = rowsOf(allR, cid), team = isTeamType(c.type), kad = z.kadry||{}, h = hillOfComp(c), f1 = v => (Math.round(v*10)/10).toFixed(1);
+        const R = getRanks(rows).filter(r => r.name && r.name !== 'Wybierz...'), ok = R.filter(r => !r.status && (parseFloat(r.total)||0) > 0), ctx = scoringCtx(c), nat = n => NAT[nationIn(n, kad)]?.name || '', falls = r => jumpFieldsOf(c.type, r).flatMap(([, fs]) => fs).filter(f => r['f_'+f]).map(f => `${r['f_'+f] === 'U' ? 'upadek' : 'podpórka'} w ${f[1]}. serii`);
+        const dists = r => ['s1','s2','s3','s4'].map(f => distVal(r[f])).filter(d => d !== null).map(d => d + ' m').join(' i ');
+        const title = `${TYPE_LABELS[c.type] || TYPE_SHORT[c.type] || c.type}${c.isKO ? ' (KO)' : ''}, ${mdLoc(c)}, ${shortDate(c.date)}.${(parseDate(c.date)||{}).y||''}`;
+        const F = [`Zawody: ${title}.${h ? ` Punkt K ${h.k||'?'} m, HS ${h.hs||'?'} m.` : ''} ${/^sezon/i.test(z.name||'') ? z.name : 'Sezon ' + z.name}.`], players = [];
+        const nm = r => team ? `${NAT[rowNationIn(r, kad)]?.name || r.teamName || 'Drużyna'} (${['name','name2','name3','name4'].map(k => r[k]).filter(Boolean).join(', ')})` : `${r.name}${nat(r.name) ? ` (${nat(r.name)})` : ''}`;
+        F.push('Wyniki:\n' + ok.slice(0, 20).map(r => `${r.rank}. ${nm(r)}: ${f1(parseFloat(r.total))} pkt${team ? '' : `, skoki: ${dists(r)}`}${falls(r).length ? ' – ' + falls(r).join(', ') : ''}`).join('\n'));
+        if(ok.length > 20) F.push(`Sklasyfikowano ${ok.length} ${plN(ok.length,'zawodnika','zawodników','zawodników')}.`);
+        const bad = R.filter(r => r.status); if(bad.length) F.push('Bez wyniku: ' + bad.map(r => `${r.name} (${r.status === 'DSQ' ? 'dyskwalifikacja' : 'nie wystartował'})`).join(', ') + '.');
+        const win = ok.filter(r => r.rank === 1), sec = ok.find(r => r.rank === 2); if(win.length && sec) F.push(`Przewaga zwycięzcy nad 2. miejscem: ${f1(win[0].total - sec.total)} pkt.`);
+        if(team) return {event:{id:cid, title, facts:F.join('\n')}, players};
+        const fr = Object.fromEntries(getRanks(rows.filter(r => !r.status && distVal(r.s1) !== null).map(r => ({...r, koQ:null, s2:null, total:jumpNote(r, 's1', 'style1', 'gate1', ctx)||0}))).map(r => [r.name, r.rank]));
+        const l1 = Object.keys(fr).filter(n => fr[n] === 1); if(l1.length && ok.some(r => distVal(r.s2) !== null)) F.push(`Po 1. serii prowadził: ${l1.join(', ')}.`);
+        const {seasons:SS} = computeWC(allR, allC), S = SS.find(y => y.key === z._key), si = S ? S.contests.findIndex(y => y.id === cid) : -1, at = (i) => i < 0 ? {} : Object.fromEntries(rankBy(Object.values(S.P).map(p => ({n:p.name, v:p.cum[i]})).filter(y => y.v > 0), y => y.v).map(y => [y.n, {pos:y.rank, pts:y.v}])), now = at(si), was = at(si-1);
+        if(si >= 0) { F.push(`Klasyfikacja PŚ po ${si+1}. konkursie sezonu: ` + Object.entries(now).sort((a,b) => a[1].pos - b[1].pos).slice(0, 6).map(([n, v]) => `${v.pos}. ${n} ${v.pts} pkt`).join(', ') + '.'); const yb = Object.keys(was).filter(n => was[n].pos === 1); if(yb.length) F.push(`W żółtym plastronie lidera skakał: ${yb.join(', ')}.`); }
+        // cykl liczony na noty (np. Turniej Czterech Skoczni), gdy to jego ostatni rozegrany konkurs
+        const cyc = {}; if(MD.evs[0] && MD.evs[0].c.id === cid) for(const [g, on] of Object.entries(c.standings||{})) { const G = _globalStandingsCache[g]; if(on && G && G.type === 'notes') { const fl = (await getStandingFull(g, z._key)).final.filter(y => y.total > 0); if(fl.length) { F.push(`${G.name}, klasyfikacja: ` + fl.slice(0, 5).map((y, i) => `${y.rank || i+1}. ${y.name} ${f1(y.total)} pkt`).join(', ') + '.'); fl.forEach((y, i) => (cyc[y.name] = cyc[y.name] || []).push(`${G.name}: ${y.rank || i+1}. miejsce`)); } } }
+        const key = dateKey(c.date), evs = SS.flatMap(s => s.contests.map((y, i) => ({y, i, s}))).filter(e => dateKey(e.y.date) <= key).sort((a,b) => cmpDate(a.y.date, b.y.date)), pairs = Object.values(c.koPairs||{});
+        const J = {}; Object.values(allSeasons).forEach(s => compsOfSeason(s, allC).forEach(y => { if(y.type === 'trening' || y.id === cid || dateKey(y.date) > key) return; rowsOf(allR, y.id).forEach(r => jumpFieldsOf(y.type, r).forEach(([nf, fs]) => fs.forEach(f => { const d = recordDist(r, f); if(d && r[nf]) J[r[nf]] = Math.max(J[r[nf]]||0, d); }))); }));
+        R.filter(r => r.status !== 'DNS').forEach(r => {
+            const j = jumperByName(r.name); if(!j) return; const L = [], hist = evs.map(e => ({e, r:(e.s.P[r.name]||{ranks:[]}).ranks[e.i]})).filter(y => y.r !== undefined), prev = hist.filter(y => y.e.y.id !== cid), wins = hist.filter(y => y.r === 1).length, pods = hist.filter(y => y.r <= 3).length;
+            if(r.status) L.push('Wynik: dyskwalifikacja.'); else { L.push(`Wynik: ${r.rank}. miejsce na ${ok.length}, nota ${f1(parseFloat(r.total)||0)}, skoki: ${dists(r)||'brak'}.`); if(fr[r.name] && distVal(r.s2) !== null) L.push(`Po 1. serii był ${fr[r.name]}.`); if(r.rank > 1 && win[0]) L.push(`Strata do zwycięzcy (${win[0].name}): ${f1(win[0].total - r.total)} pkt.`); const p3 = ok.filter(y => y.rank <= 3).pop(); if(r.rank > 3 && p3) L.push(`Strata do podium: ${f1(p3.total - r.total)} pkt.`); }
+            if(falls(r).length) L.push(falls(r).join(', ') + '.');
+            const p = pairs.find(y => y.aName === r.name || y.bName === r.name); if(p) { const o = p.aName === r.name ? p.bName : p.aName; L.push(`Para KO: rywalem był ${o}${r.koQ ? '; awansował do finału' : '; odpadł po 1. serii'}.`); }
+            if(now[r.name]) L.push(`W klasyfikacji PŚ: ${now[r.name].pos}. miejsce, ${now[r.name].pts} pkt${was[r.name] ? ` (przed konkursem ${was[r.name].pos}.)` : ''}.`); else if(si >= 0) L.push('W tym sezonie PŚ nie ma jeszcze punktów.');
+            (cyc[r.name]||[]).forEach(t => L.push(t + '.'));
+            const lp = prev[prev.length-1]; if(lp) L.push(`Poprzedni konkurs PŚ (${mdLoc(lp.e.y)}): ${lp.r >= 9999 ? 'dyskwalifikacja' : lp.r + '. miejsce'}.`); else L.push('To jego pierwszy konkurs PŚ w bazie.');
+            if(hist.length) L.push(`W karierze PŚ: ${hist.length} ${plN(hist.length,'start','starty','startów')}, zwycięstwa: ${wins}, podia: ${pods}.`);
+            const mx = Math.max(0, ...['s1','s2','s3','s4'].map(f => recordDist(r, f)||0)); if(J[r.name]) L.push(mx > J[r.name] ? `Pobił dziś życiówkę: ${mx} m (wcześniej ${J[r.name]} m).` : `Rekord życiowy: ${J[r.name]} m.`);
+            players.push({key:j._key, name:r.name, place:r.status ? 99 : r.rank, facts:L.join(' ')});
+        });
+        return {event:{id:cid, title, facts:F.join('\n')}, players};
+    }
+
+    // ---- admin
+    async function mdHealth() { if(!MD.url) { MD.health = null; return mdAdminHtml(); } try { MD.health = await mdApi('/health'); } catch(e) { MD.health = {err:e.message}; } if(!MD.dirty) mdAdminHtml(); }
+    async function mdState() { if(!isAdmin || !MD.url || !auth.currentUser) return; try { MD.st = await mdApi('/admin/state', null, 'admin'); MD.err = ''; } catch(e) { MD.err = e.message; } mdLimitHtml(); const a = document.activeElement; if(!MD.dirty && !(a && a.closest && a.closest('#md-admin') && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== 'checkbox')) mdAdminHtml(); }
+    window.mdAct = async function(path, body, label, okMsg) {
+        if(MD.working) return; MD.working = label || 'Zapisuję…'; MD.msg = ''; mdBusyHtml();
+        try { const o = await mdApi(path, body, 'admin'); MD.msg = typeof okMsg === 'function' ? okMsg(o) : okMsg || ''; } catch(e) { MD.msg = '⚠️ ' + e.message; }
+        MD.working = ''; MD.dirty = false; await mdState(); mdAdminHtml(); mdLoadPublic();
+    };
+    window.mdSetUrl = function() { const v = document.getElementById('md-url').value.trim().replace(/\/+$/,''); if(v && !/^https:\/\/[^\s/]+/.test(v)) return alert('Adres musi zaczynać się od https://'); db.ref('status/mediaUrl').set(v || null).catch(e => alert('Nie udało się zapisać adresu: ' + e.message)); };
+    window.mdPickEv = function(v) { MD.ev = v; MD.sel = {}; MD.players = null; mdAdminHtml(); };
+    window.mdArticle = async function(kind) {
+        const id = MD.ev + '|' + kind, old = MD.st && MD.st.articles.find(a => a.id === id); if(old && !confirm(old.status === 'published' ? 'Ten artykuł jest już opublikowany. Nowa wersja zastąpi go i wróci do szkiców. Pisać od nowa?' : 'Zastąpić obecny szkic nowym?')) return;
+        const f = await mdFacts(MD.ev); mdAct('/admin/article', {event:f.event, kind}, 'AI pisze artykuł…', 'Szkic gotowy. Przeczytaj go i opublikuj.');
+    };
+    window.mdOpen = async function() {
+        const f = await mdFacts(MD.ev), P = f.players.filter(p => mdSel(p.key, p.place)); if(!P.length) return alert('Zaznacz co najmniej jednego zawodnika.');
+        const no = P.filter(p => !MD.st.codes.some(c => c.jkey === p.key)); if(no.length && !confirm(`Bez kodu są: ${no.map(p => p.name).join(', ')}. Nie wejdą na wywiad, dopóki nie wygenerujesz im kodu. Kontynuować?`)) return;
+        mdAct('/admin/open', {event:f.event, players:P}, 'AI przygotowuje pytania…', o => `Otwarte wywiady: ${o.opened}.${o.ai < o.opened ? ' Część pierwszych pytań jest gotowa z listy, bo AI nie odpowiedziało.' : ''}`);
+    };
+    const mdSel = (k, place) => k in MD.sel ? MD.sel[k] : place <= 3;
+    window.mdTick = function(k, v) { MD.sel[k] = v; };
+    window.mdCopy = function(t, b) { navigator.clipboard.writeText(t).then(() => { const o = b.innerText; b.innerText = '✓'; setTimeout(() => b.innerText = o, 1200); }).catch(() => prompt('Skopiuj:', t)); };
+    window.mdSaveArt = function(id, pub) { const c = document.getElementById('art-' + id), v = k => c.querySelector('.' + k).value.trim(); mdAct('/admin/article-save', {id, title:v('ma-t'), lead:v('ma-l'), body:v('ma-b'), publish:pub}, '', pub ? 'Opublikowano.' : 'Zapisano jako szkic, na stronie go nie widać.'); };
+    function mdBusyHtml() { const b = document.getElementById('md-msg'); if(b) b.innerHTML = MD.working ? `<div class="scoring-info">⏳ ${esc(MD.working)}</div>` : MD.msg ? `<div class="scoring-info ${MD.msg.startsWith('⚠️') ? 'warn' : ''}">${esc(MD.msg)}</div>` : ''; }
+    function mdLimitHtml() {
+        const b = document.getElementById('md-limit'), s = MD.st; if(!b) return; if(!s) { b.innerHTML = MD.err ? `<div class="scoring-info warn">⚠️ ${esc(MD.err)}</div>` : ''; return; }
+        const rem = s.limits.reduce((a, l) => a + l.rem, 0), lim = s.limits.reduce((a, l) => a + l.lim, 0), p = lim ? rem/lim*100 : 0;
+        b.innerHTML = `${MD.err ? `<div class="scoring-info warn">⚠️ ${esc(MD.err)}</div>` : ''}<div class="md-lim"><div><b>${rem}</b> z ${lim} zapytań do AI zostało <span class="muted">· to ok. ${Math.floor(rem/s.n)} wywiadów</span></div><div class="md-limbar"><i class="${p < 15 ? 'lo' : p < 40 ? 'mid' : ''}" style="width:${p}%"></i></div><small class="muted">${s.limits.map(l => `${esc(l.model.split('/').pop())}: ${l.rem}/${l.lim}`).join(' · ')}. Gdy limit się skończy, wywiady idą dalej na gotowych pytaniach.</small></div>`;
+    }
+    function mdAdminHtml() {
+        const box = document.getElementById('md-admin'); if(!box || !isAdmin) return; const s = MD.st, h = MD.health, uid = auth.currentUser ? auth.currentUser.uid : '';
+        const okc = (v, t) => `<li>${v ? '✅' : '❌'} ${t}</li>`, setup = `<details class="card md-set" ${!MD.url || (h && (h.err || !h.db || !h.groq || !h.admin)) ? 'open' : ''}><summary><h3>🔌 Serwer wywiadów</h3></summary><div class="md-row"><input id="md-url" placeholder="https://nazwa.konto.workers.dev" value="${esc(MD.url)}"><button class="btn btn-add" onclick="mdSetUrl()">Zapisz</button></div><p>Twój ADMIN_UID: <code>${esc(uid)}</code> <button class="btn" onclick="mdCopy('${q(uid)}',this)">Kopiuj</button></p>${h ? h.err ? `<div class="md-err">${esc(h.err)}</div>` : `<ul class="md-ok">${okc(h.db, 'Baza DB')}${okc(h.groq, 'Klucz GROQ_KEY')}${okc(h.admin, 'ADMIN_UID')}</ul>` : ''}</details>`;
+        if(!s) { box.innerHTML = `<h2>🎬 Panel redakcji</h2><div id="md-msg"></div><div id="md-limit"></div>${setup}`; mdLimitHtml(); mdBusyHtml(); return; }
+        const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.id)), od = (id, def) => box.querySelector(`details[data-id="${id}"]`) ? (open.has(id) ? 'open' : '') : def ? 'open' : '';
+        const ev = MD.evs.find(e => e.c.id === MD.ev), a = k => s.articles.find(x => x.id === MD.ev + '|' + k), I = s.interviews.filter(i => i.eventId === MD.ev), okI = I.filter(i => i.status === 'approved').length;
+        const st = x => x ? (x.status === 'published' ? '<span class="md-s ok">opublikowany</span>' : '<span class="md-s">szkic czeka na Ciebie</span>') : '';
+        let list = '';
+        if(ev && !isTeamType(ev.c.type) && _allCache) list = getRanks(rowsOf(_allCache.allR, MD.ev)).filter(r => r.name && r.status !== 'DNS' && jumperByName(r.name)).map(r => { const k = jumperByName(r.name)._key, i = I.find(x => x.jkey === k), c = s.codes.find(x => x.jkey === k); return `<tr><td>${i ? '' : `<input type="checkbox" ${mdSel(k, r.rank) ? 'checked' : ''} onchange="mdTick('${q(k)}',this.checked)">`}</td><td>${r.status || r.rank + '.'}</td><td style="text-align:left;"><b>${esc(r.name)}</b></td><td>${c ? `<code>${esc(c.code)}</code>` : `<button class="btn" onclick="mdCode('${q(k)}','${q(r.name)}')">Daj kod</button>`}</td><td>${i ? {open:`<span class="md-s">odpowiada ${i.log.filter(x => x.a !== null).length}/${i.n}</span>`, done:'<span class="md-s">do zatwierdzenia</span>', approved:'<span class="md-s ok">opublikowany</span>', rejected:'<span class="md-s no">odrzucony</span>'}[i.status] : '—'}</td></tr>`; }).join('');
+        const drafts = s.articles.filter(x => x.status === 'draft'), pub = s.articles.filter(x => x.status === 'published'), title = id => (s.events.find(e => e.id === id)||{}).title || '';
+        const art = x => `<div class="card md-edit" id="art-${esc(x.id)}"><div class="md-ih"><b>${x.kind === 2 ? 'Po wywiadach' : 'Relacja'}</b><span>${esc(title(x.event))}</span></div>${x.warn.length && x.status === 'draft' ? `<div class="scoring-info warn">${x.warn.map(w => '⚠️ ' + esc(w)).join('<br>')}</div>` : ''}<input class="ma-t" value="${esc(x.title)}" oninput="MD.dirty=true"><textarea class="ma-l" rows="2" oninput="MD.dirty=true">${esc(x.lead)}</textarea><textarea class="ma-b" rows="12" oninput="MD.dirty=true">${esc(x.body)}</textarea><div class="md-row"><button class="btn btn-add" onclick="mdSaveArt('${q(x.id)}',true)">✅ ${x.status === 'published' ? 'Zapisz zmiany' : 'Opublikuj'}</button><button class="btn" onclick="mdSaveArt('${q(x.id)}',false)">${x.status === 'published' ? 'Cofnij do szkiców' : 'Zapisz szkic'}</button><button class="btn-del" onclick="if(confirm('Usunąć ten artykuł?'))mdAct('/admin/article-save',{id:'${q(x.id)}',del:true})">Usuń</button></div></div>`;
+        const inv = i => `<details class="card md-art" data-id="iv-${i.status}-${esc(i.id)}" ${od(`iv-${i.status}-${i.id}`, i.status === 'done')}><summary><small>${esc(i.event||'')}</small><h3>${esc(i.name)} <span class="muted">· ${mdPlace(i.place)}</span> ${{open:`<span class="md-s">trwa ${i.log.filter(x => x.a !== null).length}/${i.n}</span>`, done:'<span class="md-s">do zatwierdzenia</span>', approved:'<span class="md-s ok">opublikowany</span>', rejected:'<span class="md-s no">odrzucony</span>'}[i.status]}</h3></summary><div class="md-chat">${mdLog(i.log, i.hidden, i.status === 'open' ? null : i.id)}</div><div class="md-row">${i.status === 'open' ? `<button class="btn" onclick="mdAct('/admin/interview',{id:'${q(i.id)}',finish:true})">Zakończ teraz</button>` : `${i.status !== 'approved' ? `<button class="btn btn-add" onclick="mdAct('/admin/interview',{id:'${q(i.id)}',status:'approved'},'','Wywiad opublikowany.')">✅ Opublikuj</button>` : ''}${i.status !== 'rejected' ? `<button class="btn" onclick="mdAct('/admin/interview',{id:'${q(i.id)}',status:'rejected'})">${i.status === 'approved' ? 'Zdejmij ze strony' : 'Odrzuć'}</button>` : ''}`}<button class="btn-del" onclick="if(confirm('Usunąć ten wywiad? Zawodnik będzie mógł dostać nowy.'))mdAct('/admin/interview',{id:'${q(i.id)}',del:true})">Usuń</button></div></details>`;
+        const work = s.interviews.filter(i => ['open','done'].includes(i.status)).sort((x,y) => (x.status === 'open') - (y.status === 'open')), rest = s.interviews.filter(i => !['open','done'].includes(i.status));
+        const jl = [...globalSkoczkowie].filter(j => j.name).sort((x,y) => x.name.localeCompare(y.name,'pl'));
+        box.innerHTML = `<h2>🎬 Panel redakcji</h2><div id="md-msg"></div><div id="md-limit"></div>
+            <div class="card"><div class="md-row"><label>Konkurs: <select onchange="mdPickEv(this.value)">${MD.evs.map(e => `<option value="${esc(e.c.id)}" ${e.c.id === MD.ev ? 'selected' : ''}>${esc(`${shortDate(e.c.date)} ${mdLoc(e.c)} · ${TYPE_SHORT[e.c.type]||e.c.type}`)}</option>`).join('')}</select></label><label>Pytań w wywiadzie: <select onchange="mdAct('/admin/settings',{n:+this.value})">${[3,4,5].map(n => `<option ${n === s.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+            ${ev ? `<div class="md-steps"><div><b>1. Relacja z konkursu</b> ${st(a(1))}<br><button class="btn btn-add" onclick="mdArticle(1)">${a(1) ? 'Napisz od nowa' : '✍️ Napisz artykuł'}</button></div>
+                <div><b>2. Wywiady</b> <span class="muted">${I.length ? `${I.filter(i => i.status !== 'open').length} z ${I.length} gotowe` : ''}</span><br>${isTeamType(ev.c.type) ? '<span class="muted">Tylko po konkursach indywidualnych.</span>' : '<button class="btn btn-add" onclick="mdOpen()">🎤 Otwórz dla zaznaczonych</button>'}</div>
+                <div><b>3. Artykuł po wywiadach</b> ${st(a(2))}<br><button class="btn btn-add" ${okI ? '' : 'disabled'} onclick="mdArticle(2)">${a(2) ? 'Napisz od nowa' : '✍️ Napisz artykuł'}</button>${okI ? '' : ' <small class="muted">najpierw opublikuj wywiad</small>'}</div></div>
+            ${list ? `<details data-id="plist" ${od('plist', true)}><summary><b>Zawodnicy z konkursu</b></summary><table class="hill-table md-pl"><thead><tr><th></th><th>Msc.</th><th style="text-align:left;">Zawodnik</th><th>Kod</th><th>Wywiad</th></tr></thead><tbody>${list}</tbody></table></details>` : ''}` : '<div class="hill-empty">Nie ma jeszcze zakończonego konkursu.</div>'}</div>
+            ${drafts.length ? `<h3>📝 Szkice do zatwierdzenia</h3>${drafts.map(art).join('')}` : ''}
+            ${work.length ? `<h3>🎤 Wywiady w toku</h3>${work.map(inv).join('')}` : ''}
+            ${pub.length || rest.length ? `<details class="card" data-id="arch" ${od('arch')}><summary><h3>🗂️ Opublikowane i odrzucone (${pub.length + rest.length})</h3></summary>${pub.map(art).join('')}${rest.map(inv).join('')}</details>` : ''}
+            <details class="card" data-id="codes" ${od('codes')}><summary><h3>🔑 Kody zawodników (${s.codes.length})</h3></summary><table class="hill-table md-pl"><tbody>${jl.map(j => { const c = s.codes.find(x => x.jkey === j._key); return `<tr><td style="text-align:left;"><b>${esc(j.name)}</b></td><td>${c ? `<code>${esc(c.code)}</code>` : '<span class="muted">brak</span>'}</td><td>${c ? `<button class="btn" onclick="mdCopy('${q(c.code)}',this)">Kopiuj</button> <button class="btn" onclick="mdCode('${q(j._key)}','${q(j.name)}',true)">Nowy</button> <button class="btn-del" onclick="if(confirm('Zabrać kod?'))mdAct('/admin/code',{key:'${q(j._key)}',del:true})">X</button>` : `<button class="btn btn-add" onclick="mdCode('${q(j._key)}','${q(j.name)}')">Wygeneruj</button>`}</td></tr>`; }).join('')}</tbody></table></details>${setup}<h2 style="margin-top:34px;">👀 Tak widzą to wszyscy</h2>`;
+        mdLimitHtml(); mdBusyHtml();
+    }
+    window.mdCode = function(key, name, again) { if(again && !confirm(`Nowy kod dla ${name}? Stary przestanie działać.`)) return; mdAct('/admin/code', {key, name}, 'Losuję kod…', o => `Kod dla ${name}: ${o.code}`); };
 
     // ============================================================
     // KALENDARZ SEZONU DO PNG (styl KIS) – dla admina
