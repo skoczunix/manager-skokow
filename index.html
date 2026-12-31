@@ -867,7 +867,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v51</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v53</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -3168,7 +3168,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v51';
+    const PK_VER = 'v53';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
@@ -4575,20 +4575,37 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         const l1 = Object.keys(fr).filter(n => fr[n] === 1); if(l1.length && ok.some(r => distVal(r.s2) !== null)) F.push(`Po 1. serii prowadził: ${l1.join(', ')}.`);
         const {seasons:SS} = computeWC(allR, allC), S = SS.find(y => y.key === z._key), si = S ? S.contests.findIndex(y => y.id === cid) : -1, at = (i) => i < 0 ? {} : Object.fromEntries(rankBy(Object.values(S.P).map(p => ({n:p.name, v:p.cum[i]})).filter(y => y.v > 0), y => y.v).map(y => [y.n, {pos:y.rank, pts:y.v}])), now = at(si), was = at(si-1);
         if(si >= 0) { F.push(`Klasyfikacja PŚ po ${si+1}. konkursie sezonu: ` + Object.entries(now).sort((a,b) => a[1].pos - b[1].pos).slice(0, 6).map(([n, v]) => `${v.pos}. ${n} ${v.pts} pkt`).join(', ') + '.'); const yb = Object.keys(was).filter(n => was[n].pos === 1); if(yb.length) F.push(`W żółtym plastronie lidera skakał: ${yb.join(', ')}.`); }
+        const ord = Object.entries(now).map(([n, v]) => ({n, ...v})).sort((a,b) => a.pos - b.pos || b.pts - a.pts), lead = ord[0];
+        if(si > 0) { const mv = ord.filter(y => was[y.n] && was[y.n].pos !== y.pos).slice(0, 8).map(y => `${y.n} z ${was[y.n].pos}. na ${y.pos}.`); if(mv.length) F.push('Zmiany miejsc w PŚ po tym konkursie: ' + mv.join(', ') + '.'); }
+        // szanse i liczba pozostałych konkursów tylko dla ostatniego konkursu bieżącego sezonu
+        const odds = {}; let rem = null;
+        if(si >= 0 && si === S.contests.length - 1 && z._key === (seasonsSorted()[0]||{})._key) { _stkData = {allR, allC}; const O = seasonOutlook(SS, allC, mainFisGid()); if(O && !O.done && O.guess === null && O.rem > 0) { rem = O.rem; simulateWC(O, computeElo(SS), O.rem).forEach(y => odds[y.name] = y); F.push(`Do końca sezonu PŚ zostało konkursów w kalendarzu: ${rem}.`); } }
         // cykl liczony na noty (np. Turniej Czterech Skoczni), gdy to jego ostatni rozegrany konkurs
         const cyc = {}; if(MD.evs[0] && MD.evs[0].c.id === cid) for(const [g, on] of Object.entries(c.standings||{})) { const G = _globalStandingsCache[g]; if(on && G && G.type === 'notes') { const fl = (await getStandingFull(g, z._key)).final.filter(y => y.total > 0); if(fl.length) { F.push(`${G.name}, klasyfikacja: ` + fl.slice(0, 5).map((y, i) => `${y.rank || i+1}. ${y.name} ${f1(y.total)} pkt`).join(', ') + '.'); fl.forEach((y, i) => (cyc[y.name] = cyc[y.name] || []).push(`${G.name}: ${y.rank || i+1}. miejsce`)); } } }
         const key = dateKey(c.date), evs = SS.flatMap(s => s.contests.map((y, i) => ({y, i, s}))).filter(e => dateKey(e.y.date) <= key).sort((a,b) => cmpDate(a.y.date, b.y.date)), pairs = Object.values(c.koPairs||{});
+        // najbliższe zawody z kalendarza (KO = Turniej Czterech Skoczni)
+        const next = compsOfSeason(z, allC).filter(y => !['kwali','trening'].includes(y.type) && parseDate(y.date) && dateKey(y.date) > key && !rowsOf(allR, y.id).some(r => (parseFloat(r.total)||0) > 0)).slice(0, 4);
+        const nTxt = y => `${mdLoc(y)}, ${shortDate(y.date)} (${[y.isKO ? 'Turniej Czterech Skoczni, system KO' : bigOf(y.type) ? TYPE_LABELS[bigOf(y.type)] : 'Puchar Świata', isTeam4(y.type) ? 'drużynowy' : isDuet(y.type) ? 'duety' : ''].filter(Boolean).join(', ')})`;
+        const plan = next.length ? `NAJBLIŻSZE ZAWODY: ${next.map(nTxt).join('; ')}.` : ''; if(plan) F.push(plan);
         const J = {}; Object.values(allSeasons).forEach(s => compsOfSeason(s, allC).forEach(y => { if(y.type === 'trening' || y.id === cid || dateKey(y.date) > key) return; rowsOf(allR, y.id).forEach(r => jumpFieldsOf(y.type, r).forEach(([nf, fs]) => fs.forEach(f => { const d = recordDist(r, f); if(d && r[nf]) J[r[nf]] = Math.max(J[r[nf]]||0, d); }))); }));
         R.filter(r => r.status !== 'DNS').forEach(r => {
             const j = jumperByName(r.name); if(!j) return; const L = [], hist = evs.map(e => ({e, r:(e.s.P[r.name]||{ranks:[]}).ranks[e.i]})).filter(y => y.r !== undefined), prev = hist.filter(y => y.e.y.id !== cid), wins = hist.filter(y => y.r === 1).length, pods = hist.filter(y => y.r <= 3).length;
             if(r.status) L.push('Wynik: dyskwalifikacja.'); else { L.push(`Wynik: ${r.rank}. miejsce na ${ok.length}, nota ${f1(parseFloat(r.total)||0)}, skoki: ${dists(r)||'brak'}.`); if(fr[r.name] && distVal(r.s2) !== null) L.push(`Po 1. serii był ${fr[r.name]}.`); if(r.rank > 1 && win[0]) L.push(`Strata do zwycięzcy (${win[0].name}): ${f1(win[0].total - r.total)} pkt.`); const p3 = ok.filter(y => y.rank <= 3).pop(); if(r.rank > 3 && p3) L.push(`Strata do podium: ${f1(p3.total - r.total)} pkt.`); }
             if(falls(r).length) L.push(falls(r).join(', ') + '.');
             const p = pairs.find(y => y.aName === r.name || y.bName === r.name); if(p) { const o = p.aName === r.name ? p.bName : p.aName; L.push(`Para KO: rywalem był ${o}${r.koQ ? '; awansował do finału' : '; odpadł po 1. serii'}.`); }
-            if(now[r.name]) L.push(`W klasyfikacji PŚ: ${now[r.name].pos}. miejsce, ${now[r.name].pts} pkt${was[r.name] ? ` (przed konkursem ${was[r.name].pos}.)` : ''}.`); else if(si >= 0) L.push('W tym sezonie PŚ nie ma jeszcze punktów.');
+            if(now[r.name]) {
+                const me = now[r.name], k = ord.findIndex(y => y.n === r.name), up = ord.slice(0, k).reverse().find(y => y.pts > me.pts), dn = ord.slice(k + 1).find(y => y.pts < me.pts), got = me.pts - (was[r.name] ? was[r.name].pts : 0), pt = v => `${v} ${plN(v,'punkt','punkty','punktów')}`;
+                L.push(`KLASYFIKACJA PŚ: ${me.pos}. miejsce, ${pt(me.pts)}${was[r.name] ? ` (przed konkursem był ${was[r.name].pos}.)` : ''}, dziś zdobył ${got}.`);
+                if(me.pos === 1) L.push('Jest liderem Pucharu Świata.'); else L.push(`Do lidera (${lead.n}) traci ${pt(lead.pts - me.pts)}.`);
+                if(up && up.n !== lead.n) L.push(`Tuż przed nim: ${up.n}, ${pt(up.pts - me.pts)} więcej.`); if(dn) L.push(`Tuż za nim: ${dn.n}, ${pt(me.pts - dn.pts)} mniej.`);
+                const o = odds[r.name]; if(o) L.push(`Szansa na zdobycie Pucharu Świata według symulacji strony: ${o.out ? '0% (matematycznie bez szans)' : o.win < .01 ? 'poniżej 1%' : Math.round(o.win*100) + '%'}.`);
+            } else if(si >= 0) L.push('W tym sezonie PŚ nie ma jeszcze punktów.');
             (cyc[r.name]||[]).forEach(t => L.push(t + '.'));
-            const lp = prev[prev.length-1]; if(lp) L.push(`Poprzedni konkurs PŚ (${mdLoc(lp.e.y)}): ${lp.r >= 9999 ? 'dyskwalifikacja' : lp.r + '. miejsce'}.`); else L.push('To jego pierwszy konkurs PŚ w bazie.');
+            const sz = hist.filter(y => y.e.s === S).map(y => y.r >= 9999 ? 'DSQ' : y.r + '.'); if(si >= 0 && sz.length > 1) L.push(`Miejsca w tym sezonie PŚ po kolei: ${sz.join(', ')}`);
+            const lp = prev[prev.length-1]; if(lp) L.push(`Poprzedni konkurs PŚ (${mdLoc(lp.e.y)}, ${shortDate(lp.e.y.date)}): ${lp.r >= 9999 ? 'dyskwalifikacja' : lp.r + '. miejsce'}.`); else L.push('To jego pierwszy konkurs PŚ w bazie.');
             if(hist.length) L.push(`W karierze PŚ: ${hist.length} ${plN(hist.length,'start','starty','startów')}, zwycięstwa: ${wins}, podia: ${pods}.`);
             const mx = Math.max(0, ...['s1','s2','s3','s4'].map(f => recordDist(r, f)||0)); if(J[r.name]) L.push(mx > J[r.name] ? `Pobił dziś życiówkę: ${mx} m (wcześniej ${J[r.name]} m).` : `Rekord życiowy: ${J[r.name]} m.`);
+            if(plan) { L.push(plan); const nh = next.find(y => !isTeamType(y.type)), at2 = nh ? hist.filter(y => y.r < 9999 && mdLoc(y.e.y) === mdLoc(nh)) : []; if(at2.length) L.push(`Na skoczni ${mdLoc(nh)} startował w PŚ ${at2.length}×, najlepsze miejsce: ${Math.min(...at2.map(y => y.r))}.`); }
             players.push({key:j._key, name:r.name, place:r.status ? 99 : r.rank, facts:L.join(' ')});
         });
         return {event:{id:cid, title, facts:F.join('\n')}, players};
@@ -4625,7 +4642,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     }
     function mdAdminHtml() {
         const box = document.getElementById('md-admin'); if(!box || !isAdmin) return; const s = MD.st, h = MD.health, uid = auth.currentUser ? auth.currentUser.uid : '';
-        const okc = (v, t) => `<li>${v ? '✅' : '❌'} ${t}</li>`, setup = `<details class="card md-set" ${!MD.url || (h && (h.err || !h.db || !h.groq || !h.admin)) ? 'open' : ''}><summary><h3>🔌 Serwer wywiadów</h3></summary><div class="md-row"><input id="md-url" placeholder="https://nazwa.konto.workers.dev" value="${esc(MD.url)}"><button class="btn btn-add" onclick="mdSetUrl()">Zapisz</button></div><p>Twój ADMIN_UID: <code>${esc(uid)}</code> <button class="btn" onclick="mdCopy('${q(uid)}',this)">Kopiuj</button></p>${h ? h.err ? `<div class="md-err">${esc(h.err)}</div>` : `<ul class="md-ok">${okc(h.db, 'Baza DB')}${okc(h.groq, 'Klucz GROQ_KEY')}${okc(h.admin, 'ADMIN_UID')}</ul>` : ''}</details>`;
+        const okc = (v, t) => `<li>${v ? '✅' : '❌'} ${t}</li>`, setup = `<details class="card md-set" ${!MD.url || (h && (h.err || !h.db || !h.groq || !h.admin || !(h.v >= 3))) ? 'open' : ''}><summary><h3>🔌 Serwer wywiadów</h3></summary><div class="md-row"><input id="md-url" placeholder="https://nazwa.konto.workers.dev" value="${esc(MD.url)}"><button class="btn btn-add" onclick="mdSetUrl()">Zapisz</button></div><p>Twój ADMIN_UID: <code>${esc(uid)}</code> <button class="btn" onclick="mdCopy('${q(uid)}',this)">Kopiuj</button></p>${h ? h.err ? `<div class="md-err">${esc(h.err)}</div>` : `<ul class="md-ok">${okc(h.db, 'Baza DB')}${okc(h.groq, 'Klucz GROQ_KEY')}${okc(h.admin, 'ADMIN_UID')}${okc(h.v >= 3, h.v >= 3 ? 'Aktualny worker.js' : 'Stary worker.js: wklej nową wersję')}</ul>` : ''}</details>`;
         if(!s) { box.innerHTML = `<h2>🎬 Panel redakcji</h2><div id="md-msg"></div><div id="md-limit"></div>${setup}`; mdLimitHtml(); mdBusyHtml(); return; }
         const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.id)), od = (id, def) => box.querySelector(`details[data-id="${id}"]`) ? (open.has(id) ? 'open' : '') : def ? 'open' : '';
         const ev = MD.evs.find(e => e.c.id === MD.ev), a = k => s.articles.find(x => x.id === MD.ev + '|' + k), I = s.interviews.filter(i => i.eventId === MD.ev), okI = I.filter(i => i.status === 'approved').length;
