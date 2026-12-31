@@ -798,6 +798,14 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
   .ko-head{font-size:.92rem}.ko-head .lbl-r{font-size:.74rem}
   .ko-ll{gap:6px;padding-right:8px}.ko-ll .ko-st{font-size:.72rem}
 }
+
+/* USTAWIENIA SEZONU / AUTO Q */
+.aq-main{font-weight:800;font-size:1.05rem;cursor:pointer}.aq-main input,.aq-line input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+.aq-off{opacity:.45;pointer-events:none}
+.aq-tab input{width:90px}.aq-tab th,.aq-tab td,.aq-prev th,.aq-prev td{text-align:center}
+.aq-line{display:block;margin-top:14px;font-size:.9rem;cursor:pointer}.aq-line select{width:auto}
+.aq-sub{margin:6px 0 0 28px;font-size:.88rem;color:var(--muted)}.aq-sub input{width:70px}
+.aq-info{font-size:.85rem;font-weight:600}.aq-ok{color:#0a8a3a;font-weight:800}.aq-warn{color:#b45f00;font-weight:800}.aq-info .btn{padding:5px 10px;margin-left:4px}
 </style>
 </head>
 <body>
@@ -806,7 +814,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v46</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v49</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -923,6 +931,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         <div id="live-to-beat" class="live-info">Oczekiwanie na decyzję sędziów...</div>
         <div class="admin-only hidden card admin-panel">
             <div>Limit Q: <input type="number" id="q-limit-input" value="30" style="width:64px;" oninput="updateQLimit(this.value)"></div>
+            <div id="auto-q-info" class="aq-info hidden"></div>
             <div id="global-checkboxes" class="standings-checks"></div>
             <div id="ko-settings-panel" class="hidden" style="display:flex;gap:10px;align-items:center;border-left:2px solid #ff9800;padding-left:10px;flex-wrap:wrap;">
                 <span style="font-weight:bold;color:#cc5500;">🥊 KO</span>
@@ -930,7 +939,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
                     <select id="ko-kwali-select" style="width:auto;" onchange="db.ref('kalendarze/'+activeSeasonId+'/'+activeCompId).update({koKwaliId:this.value})"></select>
                 </label>
                 <label>Awans do finału:
-                    <input type="number" id="ko-advance-input" value="30" style="width:60px;" oninput="db.ref('kalendarze/'+activeSeasonId+'/'+activeCompId).update({koAdvance:parseInt(this.value)})">
+                    <input type="number" id="ko-advance-input" value="30" style="width:60px;" oninput="updateKoAdvance(this.value)">
                 </label>
                 <button class="btn" style="background:#cc5500;color:white;" onclick="buildKOPairs()">🔄 Ustaw pary KO</button>
             </div>
@@ -1047,7 +1056,15 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
             <div class="tile red" onclick="showPage('page-standings-selection')"><div class="ico">🏆</div><h3>Klasyfikacje</h3><p>PŚ, Puchar Narodów i inne</p></div>
             <div class="tile green" onclick="showPage('page-kadry')"><div class="ico">🌍</div><h3>Kadry narodowe</h3><p>Przypisanie skoczków do reprezentacji</p></div>
             <div class="tile gold" onclick="showPage('page-season-stats')"><div class="ico">📊</div><h3>Statystyki sezonu</h3><p>Liderzy, rekordy, tabela zawodników</p></div>
+            <div class="tile admin-only hidden" onclick="showPage('page-season-settings')"><div class="ico">⚙️</div><h3>Ustawienia sezonu</h3><p>Automatyczny limit Q od frekwencji</p></div>
         </div>
+    </div>
+
+    <!-- USTAWIENIA SEZONU -->
+    <div id="page-season-settings" class="hidden">
+        <button class="btn btn-back" onclick="showPage('page-season-tiles')">← Powrót</button>
+        <h2>⚙️ Ustawienia – <span id="set-season-name"></span></h2>
+        <div id="season-settings-box"></div>
     </div>
 
     <!-- KADRY -->
@@ -1365,8 +1382,9 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
             if(any) ok.push({...r, total: Math.round(sum*10)/10});
             else nj.push({...r, total:0, rank:9998, _nj:true});
         });
-        ok.sort((a,b) => b.total - a.total || (a.startOrder||0) - (b.startOrder||0));
-        let lv = null, lr = 0; ok.forEach((r,i) => { if(r.total !== lv) { lr = i+1; lv = r.total; } r.rank = lr; });
+        const fin = koTier(rows);
+        ok.sort((a,b) => fin(b) - fin(a) || b.total - a.total || (a.startOrder||0) - (b.startOrder||0));
+        let lv = null, lr = 0; ok.forEach((r,i) => { const v = fin(r) + '|' + r.total; if(v !== lv) { lr = i+1; lv = v; } r.rank = lr; });
         nj.sort((a,b) => (a.startOrder||0) - (b.startOrder||0));
         return [...ok, ...nj, ...bad];
     }
@@ -1508,11 +1526,17 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // KLASYFIKACJE
     // ============================================================
     // DSQ / DNS -> na koniec, bez miejsca i bez punktów (rank 9999)
+    // KO: gdy ruszy 2. seria, finaliści są zawsze przed odpadłymi w parach (koQ === 1 – zapis od v47, starsze konkursy bez zmian)
+    function koTier(rows) {
+        const on = rows.some(r => r && r.koQ === 1) && rows.some(r => r && r.koQ === 1 && distVal(r.s2) !== null);
+        return r => on && r.koQ === 1 ? 1 : 0;
+    }
     function getRanks(res) {
         const ok = res.filter(r => r && !r.status), bad = res.filter(r => r && r.status);
-        ok.sort((a,b) => (parseFloat(b.total)||0) - (parseFloat(a.total)||0));
-        let lastS = -1, lastR = 0;
-        const ranked = ok.map((r,i) => { let s = parseFloat(r.total)||0; if(s!==lastS){lastR=i+1; lastS=s;} return {...r, rank:lastR}; });
+        const fin = koTier(res);
+        ok.sort((a,b) => fin(b) - fin(a) || (parseFloat(b.total)||0) - (parseFloat(a.total)||0));
+        let lastS = null, lastR = 0;
+        const ranked = ok.map((r,i) => { let s = fin(r) + '|' + (parseFloat(r.total)||0); if(s!==lastS){lastR=i+1; lastS=s;} return {...r, rank:lastR}; });
         return ranked.concat(bad.map(r => ({...r, rank:9999, total:0})));
     }
     const STATUS_INFO = {DSQ:'Dyskwalifikacja', DNS:'Nie wystartował'};
@@ -2241,7 +2265,73 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         db.ref('status/liveToBeat').set(`Aby prowadzić: ${needed} m (Skacze: ${jumperName})`);
     }
 
-    function updateQLimit(v) { db.ref(`kalendarze/${activeSeasonId}/${activeCompId}/qLimit`).set(parseInt(v)||30); }
+    function updateQLimit(v) { db.ref(`kalendarze/${activeSeasonId}/${activeCompId}`).update({qLimit: parseInt(v)||30, ...(autoQOf().on ? {qManual:true} : {})}); }
+    function updateKoAdvance(v) { db.ref(`kalendarze/${activeSeasonId}/${activeCompId}`).update({koAdvance: parseInt(v)||30, ...(autoQOf().on ? {qManual:true} : {})}); }
+
+    // ============================================================
+    // AUTOMATYCZNY LIMIT Q OD FREKWENCJI (ustawienia sezonu)
+    // ============================================================
+    const AUTOQ_TYPES = ['konkurs','ms','io','msl','kwali'], AUTOQ_STEPS = [[15,15],[20,20],[30,30]];
+    function autoQOf(key = activeSeasonKey) {
+        const a = (allSeasons[key]||{}).autoQ || {}, steps = l => { const x = Object.values(l||{}).map(p => [+p[0]||0, +p[1]||0]).filter(p => p[0] > 0 && p[1] > 0).sort((a,b) => a[0]-b[0]); return x.length ? x : AUTOQ_STEPS.map(p => [...p]); };
+        return {on:!!a.on, fin:steps(a.fin), kw:steps(a.kw), even:!!a.even, ko: a.ko === undefined || a.ko === null || a.ko === 'same' ? 'same' : Math.max(0, +a.ko||0)};
+    }
+    // próg = najwyższy, do którego frekwencja sięga; poniżej pierwszego progu obowiązuje pierwszy
+    function stepQ(steps, n) { let v = steps[0][1]; steps.forEach(([from, qv]) => { if(n >= from) v = qv; }); return v; }
+    function autoQFor(A, kind, n) {
+        if(kind === 'kwali') { let v = stepQ(A.kw, n); if(A.even) { v = Math.min(v, n); if(v % 2 && v > 1) v--; } return Math.max(1, v); }
+        if(kind === 'ko') { const w = Math.ceil(n/2); return Math.max(w, A.ko === 'same' ? stepQ(A.fin, n) : w + A.ko); }   // zwycięzców par nie da się obciąć
+        return stepQ(A.fin, n);
+    }
+    // frekwencja = wszyscy na liście oprócz DNS
+    function autoQState(rows, c) {
+        const A = autoQOf(); if(!A.on || !AUTOQ_TYPES.includes(c.type)) return null;
+        const n = rows.filter(r => r.name && r.name !== 'Wybierz...' && r.status !== 'DNS').length; if(!n) return null;
+        const isKO = !!(c.isKO && c.type !== 'kwali'), want = autoQFor(A, isKO ? 'ko' : c.type === 'kwali' ? 'kwali' : 'fin', n);
+        return {n, want, isKO, same: (c.qLimit||30) === want && (!isKO || (c.koAdvance||30) === want), started: rows.some(r => seriesDefs(c.type).some(d => distVal(r[d.d]) !== null))};
+    }
+    let _aqTimer = null;
+    function autoQTick() {
+        const box = document.getElementById('auto-q-info'), S = isAdmin ? autoQState(_resData, _compData) : null;
+        box.classList.toggle('hidden', !S); if(!S) return;
+        const manual = !!_compData.qManual, over = S.started && firstRoundOver(_resData);
+        // po pierwszym skoku limit stoi w miejscu, żeby przyznane Q nie znikały – zmiana tylko przyciskiem
+        if(!S.same && !manual && !S.started) {
+            clearTimeout(_aqTimer); const cid = activeCompId;
+            _aqTimer = setTimeout(() => { if(cid !== activeCompId) return; const Z = autoQState(_resData, _compData); if(Z && !Z.same && !Z.started && !_compData.qManual) applyAutoQ(); }, 150);
+        }
+        box.innerHTML = `⚙️ Frekwencja <b>${S.n}</b> → Q <b>${S.want}</b> ` + (S.same ? `<span class="aq-ok">✓ ustawione</span>` : over ? '<span class="muted">1. seria zamknięta</span>' : !manual && !S.started ? '<span class="muted">ustawiam…</span>'
+            : `<span class="aq-warn">${manual ? 'limit wpisany ręcznie' : 'konkurs już trwa'}</span> <button class="btn" onclick="applyAutoQ()">Ustaw Q ${S.want}</button>`);
+    }
+    window.applyAutoQ = function() {
+        const S = autoQState(_resData, _compData); if(!isAdmin || !S) return;
+        db.ref(`kalendarze/${activeSeasonId}/${activeCompId}`).update({qLimit:S.want, qManual:null, ...(S.isKO ? {koAdvance:S.want} : {})});
+    };
+    function saveAutoQ(ch) {
+        if(!isAdmin || !activeSeasonKey) return;
+        const A = {...autoQOf(), ...ch}; allSeasons[activeSeasonKey].autoQ = A;
+        db.ref(`sezony/${activeSeasonKey}`).update({autoQ:A}); renderSeasonSettings();
+    }
+    window.aqSet = function(k, i, j, v) { const l = autoQOf()[k]; l[i][j] = Math.max(1, parseInt(v)||1); saveAutoQ({[k]:l}); };
+    window.aqAdd = function(k) { const l = autoQOf()[k], z = l[l.length-1]; saveAutoQ({[k]:[...l, [z[0]+10, z[1]+10]]}); };
+    window.aqDel = function(k, i) { const l = autoQOf()[k]; if(l.length < 2) return alert('Musi zostać co najmniej jeden próg.'); l.splice(i, 1); saveAutoQ({[k]:l}); };
+    function renderSeasonSettings() {
+        const box = document.getElementById('season-settings-box'); if(!box || !activeSeasonKey) return;
+        document.getElementById('set-season-name').innerText = (allSeasons[activeSeasonKey]||{}).name || '';
+        if(!isAdmin) { box.innerHTML = '<div class="card hill-empty">Ustawienia widzi tylko admin.</div>'; return; }
+        const A = autoQOf();
+        const tab = k => `<table class="hill-table aq-tab"><thead><tr><th>Od ilu osób</th><th>Limit Q</th><th></th></tr></thead><tbody>${A[k].map((p,i) => `<tr><td><input type="number" min="1" value="${p[0]}" onchange="aqSet('${k}',${i},0,this.value)"></td><td><input type="number" min="1" value="${p[1]}" onchange="aqSet('${k}',${i},1,this.value)"></td><td><button class="btn-del" onclick="aqDel('${k}',${i})">X</button></td></tr>`).join('')}</tbody></table><button class="btn" onclick="aqAdd('${k}')">+ Dodaj próg</button>`;
+        const ns = [...new Set([10, ...A.fin.map(p => p[0]), ...A.kw.map(p => p[0]), 17, 25])].sort((a,b) => a-b);
+        box.innerHTML = `<div class="card"><label class="aq-main"><input type="checkbox" ${A.on ? 'checked' : ''} onchange="saveAutoQ({on:this.checked})"> Ustawiaj limit Q automatycznie od frekwencji</label>
+                <div class="stk-sub" style="margin:6px 0 0;">Działa w kwalifikacjach i konkursach indywidualnych tego sezonu. Frekwencja to wszyscy na liście oprócz DNS. Po pierwszym skoku limit się nie zmienia sam. Rozegranych konkursów to nie rusza.</div></div>
+            <div class="${A.on ? '' : 'aq-off'}"><div class="stk-grid">
+                <div class="card" style="margin:0;"><h3>🏁 Q do finału (konkursy)</h3>${tab('fin')}
+                    <label class="aq-line"><input type="checkbox" id="aq-ko" ${A.ko !== 'same' ? 'checked' : ''} onchange="saveAutoQ({ko:this.checked ? 2 : 'same'})"> <b>🥊 KO: stała liczba lucky loserów</b></label>
+                    ${A.ko !== 'same' ? `<div class="aq-sub">Zwycięzcy par + <input type="number" id="aq-ko-n" min="0" value="${A.ko}" onchange="saveAutoQ({ko:Math.max(0, parseInt(this.value)||0)})"> lucky loserów</div>` : '<div class="aq-sub">Odznaczone: lucky loserzy dobijają do limitu z tabeli powyżej.</div>'}</div>
+                <div class="card" style="margin:0;"><h3>🎿 Q w kwalifikacjach</h3>${tab('kw')}
+                    <label class="aq-line"><input type="checkbox" ${A.even ? 'checked' : ''} onchange="saveAutoQ({even:this.checked})"> <b>Parzysta liczba</b> – gdy wychodzi nieparzyście, odpada jedna osoba więcej</label></div></div>
+            <div class="card"><h3>👀 Podgląd</h3><table class="hill-table aq-prev"><thead><tr><th>Osób na liście</th><th>Q w kwalifikacjach</th><th>Q do finału</th><th>Q w KO</th></tr></thead><tbody>${ns.map(n => `<tr><td><b>${n}</b></td>${['kwali','fin','ko'].map(k => { const v = autoQFor(A, k, n); const w = Math.ceil(n/2); return `<td><b>${v}</b>${k === 'ko' ? ` <small class="muted">${w} + ${Math.min(v, n) - w} LL</small>` : v >= n ? ' <small class="muted">wszyscy</small>' : ` <small class="muted">odpada ${n-v}</small>`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    }
     function toggleStatList(id) { const el=document.getElementById(id); el.style.display=(el.style.display==='block')?'none':'block'; }
 
     // ============================================================
@@ -2316,6 +2406,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         if(!activeCompId || isHidden('page-results')) return;
         // nie przerysowuj, gdy admin właśnie wpisuje wartość w komórce
         if(deferIfEditing(document.getElementById('results-table-wrapper'), renderResultsNow)) return;
+        autoQTick();
         const wrapper = document.getElementById('results-table-wrapper');
         const qL = _compData.qLimit || 30;
         _curCtx = scoringCtx(_compData);
@@ -2375,7 +2466,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = (r.status || r._nj) ? '—' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
-            const qBadge = qSet.has(r.id) ? '<span class="q-badge">Q</span>' : '';
+            const qBadge = qSet.has(r.id) && !r.status ? '<span class="q-badge">Q</span>' : '';
             html += `<tr class="${posClass(r.rank)} ${r.status?'row-status':''}">
                 <td class="rank-cell">${rankTxt(r)}</td>
                 <td class="name-cell">${nameCell(r,'name','rl-'+r.id)}${qBadge}</td>
@@ -2407,7 +2498,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = (r.status || r._nj) ? '—' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
-            const qBadge = qSet.has(r.id) ? '<span class="q-badge">Q</span>' : '';
+            const qBadge = qSet.has(r.id) && !r.status ? '<span class="q-badge">Q</span>' : '';
             let tds = '';
             [1,2,3,4].forEach(n => tds += seriesCells(r,'s'+n,'style'+n,'gate'+n,lt,edit));
             html += `<tr class="${posClass(r.rank)} ${r.status?'row-status':''}"><td class="rank-cell">${rankTxt(r)}</td><td class="name-cell">${nameCell(r,'name','rl-'+r.id)}${qBadge}</td>${isAdmin?orderCell(r,startMap[r.id]||''):''}${tds}<td class="strata-cell">${strata}</td><td class="total-cell">${totalTxt(r)}</td>${isAdmin?`<td class="act-cell">${statusSel(r)}${delBtn(r)}</td>`:''}</tr>`;
@@ -2483,7 +2574,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = (r.status || r._nj) ? '' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
-            const qBadge = qSet.has(r.id) ? '<span class="q-badge">Q</span>' : '';
+            const qBadge = qSet.has(r.id) && !r.status ? '<span class="q-badge">Q</span>' : '';
             const nat = rowNation(r);
             const teamNameEl = isAdmin
                 ? `<span class="team-name" contenteditable="true" onblur="db.ref('wyniki/${activeCompId}/${q(r.id)}').update({teamName:this.innerText})">${esc(r.teamName||'Drużyna')}</span>`
@@ -2533,7 +2624,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         const kwaliSnap = await db.ref('wyniki/'+kwaliId).once('value');
         const kwaliComp = (await db.ref(`kalendarze/${activeSeasonId}/${kwaliId}`).once('value')).val()||{};
         const kwaliQLimit = kwaliComp.qLimit||30;
-        const kwaliResults = getRanks(Object.values(kwaliSnap.val()||{}).filter(x=>x&&x.id));
+        const kwaliResults = getRanks(Object.values(kwaliSnap.val()||{}).filter(x => x && x.id && x.name && x.name !== 'Wybierz...' && !x.status && (distVal(x.s1) !== null || parseFloat(x.total) > 0)));
         const qualified = kwaliResults.filter(r=>r.rank<=kwaliQLimit).sort((a,b)=>a.rank-b.rank);
         if(qualified.length < 2) return alert("Za mało zakwalifikowanych zawodników!");
 
@@ -2592,16 +2683,17 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     }
     function liveQ(ranked, limit) {
         if(!liveRankingOn()) return new Set(ranked.filter(r => !r.status && r.rank <= limit).map(r => r.id));
-        const act = ranked.filter(r => !r.status), F = firstRound(act), done = act.filter(r => F[r.id].done);
+        const act = ranked.filter(r => !r.status || distVal(r.s2) !== null), F = firstRound(act), done = act.filter(r => F[r.id].done);
         const wait = firstRoundOver(act) ? 0 : act.filter(r => F[r.id].named && !F[r.id].done).length;
-        return new Set(done.filter(r => done.filter(o => F[o.id].note > F[r.id].note).length + wait < limit).map(r => r.id));
+        return new Set(done.filter(r => done.filter(o => F[o.id].note > F[r.id].note).length + wait < limit && !r.status).map(r => r.id));
     }
     // stan KO liczony wyłącznie z 1. serii
     function koState(rows, c) {
         const F = firstRound(rows), over = firstRoundOver(rows), by = n => rows.find(r => r.name === n), q = new Set(), win = new Set(), losers = [];
+        const second = rows.some(r => distVal(r.s2) !== null), inKO = r => !!r && (!r.status || second && F[r.id].done && (!!r.koQ || distVal(r.s2) !== null));
         const open = [];
         const pairs = Object.values(c.koPairs||{}).map(p => {
-            const a = by(p.aName), b = by(p.bName), okA = !!a && !a.status, okB = !!b && !b.status, dA = okA && F[a.id].done, dB = okB && F[b.id].done;
+            const a = by(p.aName), b = by(p.bName), okA = inKO(a), okB = inKO(b), dA = okA && F[a.id].done, dB = okB && F[b.id].done;
             let w = null, l = null;
             if(okA && !okB) w = a; else if(okB && !okA) w = b;
             else if(okA && okB && (dA && dB || over && (dA || dB))) { w = !dB || dA && F[a.id].note >= F[b.id].note ? a : b; l = w === a ? b : a; }
@@ -2610,7 +2702,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
             const x = {p, a, b, w, l}; if(okA && okB && !w) open.push({x, max: dA ? F[a.id].note : dB ? F[b.id].note : Infinity, jumped: dA ? a : dB ? b : null});
             return x;
         });
-        const bye = c.koBye ? by(c.koBye) : null; if(bye && !bye.status) win.add(bye.id);
+        const bye = c.koBye ? by(c.koBye) : null; if(inKO(bye)) win.add(bye.id);
         win.forEach(id => q.add(id));
         const spots = Math.max(0, (c.koAdvance||30) - win.size - open.length);
         losers.sort((x,y) => y.note - x.note);
@@ -2633,7 +2725,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
             if(!r) return `<div class="ko-side out"><span class="ko-nr">–</span><span class="ko-nm"><b>${esc(name||'?')}</b></span></div>`;
             const f = K.F[r.id], d = distVal(r.s1), st = r.status ? 'out' : x && x.w === r ? 'win' : K.lucky.has(r.id) ? 'lucky' : x && x.l === r ? 'out' : '';
             const tag = r.status ? `<span class="status-badge">${esc(r.status)}</span>` : K.lucky.has(r.id) ? '<span class="ko-tag">LL</span>' : '';
-            return `<div class="ko-side ${st} ${r === next ? 'next' : ''}"><span class="ko-nr">${nr[r.id]}</span><span class="ko-nm">${flagImg(nationOfName(r.name))}<span><b>${esc(r.name)}</b>${bibIcon(r.name)}${K.q.has(r.id) ? '<span class="q-badge">Q</span>' : ''}${tag}<small>${r === next ? (rows.some(z => K.F[z.id].done) ? 'teraz skacze' : 'skacze pierwszy') : rank ? rank + '. w kwalifikacjach' : ''}</small></span></span><span class="ko-pt">${f.done && !r.status ? `${f.note.toFixed(1)}<small>${d === null ? '' : d + ' m'}</small>` : ''}</span></div>`;
+            return `<div class="ko-side ${st} ${r === next ? 'next' : ''}"><span class="ko-nr">${nr[r.id]}</span><span class="ko-nm">${flagImg(nationOfName(r.name))}<span><b>${esc(r.name)}</b>${bibIcon(r.name)}${K.q.has(r.id) && !r.status ? '<span class="q-badge">Q</span>' : ''}${tag}<small>${r === next ? (rows.some(z => K.F[z.id].done) ? 'teraz skacze' : 'skacze pierwszy') : rank ? rank + '. w kwalifikacjach' : ''}</small></span></span><span class="ko-pt">${f.done && !r.status ? `${f.note.toFixed(1)}<small>${d === null ? '' : d + ' m'}</small>` : ''}</span></div>`;
         };
         const list = [...K.pairs].sort((x,y) => Math.min(ord(x.a), ord(x.b)) - Math.min(ord(y.a), ord(y.b)));
         document.getElementById('ko-start-section').innerHTML = `<div class="ko-head"><span><b>Lista startowa</b> / pary KO</span><span class="lbl-r">${K.pairs.filter(x => x.w).length} z ${K.pairs.length} rozstrzygniętych</span></div>`
@@ -2646,7 +2738,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         // zapis Q tylko przez admina i tylko gdy coś się zmieniło (bez pętli zapisów)
         if(!isAdmin || _koWriting) return;
         const updates = {};
-        rows.forEach(r => { const want = K.q.has(r.id) || null; if((r.koQ || null) !== want) updates[`wyniki/${activeCompId}/${r.id}/koQ`] = want; });
+        rows.forEach(r => { const want = K.q.has(r.id) ? (liveRankingOn() ? 1 : true) : null; if((r.koQ || null) !== want) updates[`wyniki/${activeCompId}/${r.id}/koQ`] = want; });
         if(Object.keys(updates).length) { _koWriting = true; try { db.ref().update(updates); } finally { _koWriting = false; } }
     }
 
@@ -2727,6 +2819,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         if(p==='page-standings-selection') refreshStandingsSelection();
         if(p==='page-galeria') renderHallOfFame();
         if(p==='page-kadry') renderKadry();
+        if(p==='page-season-settings') renderSeasonSettings();
         if(p==='page-skocznie') loadHillCompCounts();
         if(p==='page-nations') renderNationsPage();
         if(p==='page-h2h') renderH2HPage();
@@ -3005,7 +3098,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v46';
+    const PK_VER = 'v49';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
@@ -4428,6 +4521,12 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         if(row.status) return {kod:'STATUS_'+row.status, zawodnik:j.name, fail:`⚠️ ${j.name} ma status ${row.status} – skok pominięty`};
         const def = slotDefs(c.type, nf).find(d => distVal(row[d.d]) === null);
         if(!def) return {kod:'SERIE_PELNE', zawodnik:j.name, fail:`⚠️ ${j.name} ma już wypełnione wszystkie serie – skok ${e.odleglosc} m pominięty`};
+        if(c.isKO && def.d === 's2' && activeCompId === cid && _compData.koPairs) {
+            const all = Object.values(rows).filter(r => r && r.id), K = koState(all, _compData);
+            const miss = K.over ? [] : all.filter(r => !r.status && r.name && r.name !== 'Wybierz...' && !K.F[r.id].done);
+            if(miss.length) return {kod:'SERIA_1_TRWA', zawodnik:j.name, fail:`⚠️ ${j.name} skoczył drugi raz, a 1. seria KO jeszcze trwa (czekamy: ${miss.slice(0,3).map(r => r.name).join(', ')}${miss.length > 3 ? '…' : ''}) – skok pominięty. Nieobecnym ustaw DNS.`};
+            if(!K.q.has(rid)) return {kod:'ODPADL_KO', zawodnik:j.name, fail:`⚠️ ${j.name} odpadł w parze KO – skok pominięty`};
+        }
         const dist = parseFloat(String(e.odleglosc).replace(',','.'));
         if(isNaN(dist)) return {kod:'ZLA_ODLEGLOSC', zawodnik:j.name, fail:`⚠️ Zła odległość „${e.odleglosc}” dla ${j.name}`};
         const upd = {[def.d]: dist, [def.st]: parseFloat(String(e.noty ?? 0).replace(',','.')) || 0, [def.g]: parseFloat(String(e.wiatr ?? 0).replace(',','.')) || 0};
@@ -4464,8 +4563,9 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // po wpisaniu skoku: komunikat „Aby prowadzić” dla następnego zawodnika w kolejności startowej
     function autoUpdateToBeat() {
         if(!AUTO.on || activeCompId !== AUTO.comp.id || !_resData.length) return;
-        const byStart = [..._resData].filter(r => !r.status && r.name && r.name !== 'Wybierz...').sort((a,b) => (a.startOrder||0) - (b.startOrder||0));
+        let byStart = [..._resData].filter(r => !r.status && r.name && r.name !== 'Wybierz...').sort((a,b) => (a.startOrder||0) - (b.startOrder||0));
         const done = r => slotDefs(activeType, 'name').filter(d => distVal(r[d.d]) !== null).length;
+        if(_compData.isKO && _compData.koPairs && byStart.every(r => distVal(r.s1) !== null)) { const K = koState(_resData, _compData); byStart = byStart.filter(r => K.q.has(r.id)); if(!byStart.length) return; }
         const minDone = Math.min(...byStart.map(done));
         const next = byStart.find(r => done(r) === minDone);
         if(!next) return;
