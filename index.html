@@ -759,6 +759,45 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
 .ch-bar b{position:relative;line-height:26px;color:#0b2a5b}
 .ch-r{display:inline-block;min-width:26px;padding:3px 5px;margin:0 2px;border-radius:6px;background:#eef1f6;font-weight:800;font-size:.78rem;text-align:center}
 .ch-r.r1{background:#ffd84d}.ch-r.r2{background:#cfd6df}.ch-r.r3{background:#e6b088}
+
+/* KO: LUCKY LOSERS + LISTA STARTOWA */
+.ko-sec{margin-top:34px;--kg:#0a8a3a;--kn:#14235e}
+.theme-wc .ko-sec{--kg:var(--wc-green);--kn:var(--wc-navy);font-family:'Barlow',sans-serif}
+.ko-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;font-weight:700;font-size:1.15rem;text-transform:uppercase;color:var(--kn);padding:0 8px 6px;border-bottom:2px solid rgba(20,35,94,.25);margin-bottom:8px}
+.ko-head b{font-weight:800}.ko-head .lbl-r{font-size:.9rem;text-align:right}
+.ko-empty{padding:12px 8px;color:#6b7488;font-weight:600}
+.ko-nr{flex:0 0 34px;font-weight:800;font-size:1.05rem;color:#6b7488;text-align:center}
+.ko-nm{flex:1;min-width:0;display:flex;align-items:center;color:inherit}
+.ko-nm .flag{margin-right:12px;flex-shrink:0}
+.ko-nm b{font-weight:800;font-size:1.2rem;text-transform:uppercase;letter-spacing:.2px;overflow-wrap:anywhere}
+.ko-nm small{display:block;font-size:.76rem;font-weight:600;color:#6b7488;line-height:1.2;min-height:1.2em}
+.ko-pt{flex-shrink:0;font-weight:800;font-size:1.25rem;text-align:right;min-width:62px}
+.ko-pt small{display:block;font-size:.78rem;font-weight:600;opacity:.75;line-height:1.2}
+.ko-ll{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 6px;color:var(--kn);border-bottom:1px solid rgba(20,35,94,.1)}
+.ko-ll .ko-st{font-weight:700;font-size:.88rem;text-transform:uppercase;color:#6b7488;white-space:nowrap}
+.ko-ll.in .ko-st{color:var(--kg)}
+.ko-ll.out{opacity:.5}
+.ko-duel{display:grid;grid-template-columns:1fr 74px 1fr;align-items:stretch;margin-bottom:6px;background:rgba(255,255,255,.72);box-shadow:0 1px 3px rgba(20,35,94,.14);color:var(--kn)}
+.ko-side{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 6px;min-width:0;border-bottom:3px solid transparent}
+.ko-side.win{background:var(--kg);color:#fff}
+.ko-side.win .ko-nr,.ko-side.win small{color:#eafff0}
+.ko-side.lucky{border-bottom-color:var(--kg)}
+.ko-side.out .ko-nm b,.ko-side.out .ko-pt,.ko-side.out .flag{opacity:.45}
+.ko-side.next{background:#fff3b8;border-bottom-color:#f5c400}
+.ko-side.next small{color:#7a5b00;font-weight:800;text-transform:uppercase}
+.ko-vs{background:var(--kn);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.ko-vs small{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.8}
+.ko-vs b{font-size:1.35rem;font-weight:800}
+.ko-tag{display:inline-block;margin-left:6px;padding:1px 6px;font-size:.72rem;font-weight:800;background:var(--kg);color:#fff;border-radius:4px;vertical-align:middle}
+.ko-free{justify-content:center;font-weight:700;text-transform:uppercase;color:var(--kg)}
+@media(max-width:760px){
+  .ko-duel{grid-template-columns:44px 1fr;margin-bottom:8px}
+  .ko-vs{grid-column:1;grid-row:1/3}.ko-vs b{font-size:1.05rem}.ko-vs small{font-size:.56rem;letter-spacing:0}
+  .ko-side{grid-column:2;padding:6px 10px 6px 2px}.ko-side + .ko-vs + .ko-side{border-top:1px solid rgba(20,35,94,.12)}
+  .ko-nm b{font-size:.98rem}.ko-nr{flex-basis:26px;font-size:.9rem}.ko-nm .flag{margin-right:8px}.ko-pt{font-size:1.05rem;min-width:52px}
+  .ko-head{font-size:.92rem}.ko-head .lbl-r{font-size:.74rem}
+  .ko-ll{gap:6px;padding-right:8px}.ko-ll .ko-st{font-size:.72rem}
+}
 </style>
 </head>
 <body>
@@ -767,7 +806,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     <div style="display:flex;align-items:center;gap:10px;"><div id="status">Status: 🔵 Łączenie...</div><span id="auto-indicator" class="auto-ind hidden" onclick="if(AUTO.comp){ if(activeSeasonId!==AUTO.seasonId){} openResults(AUTO.comp.id); }"></span></div>
     <div class="right">
         <div id="user-info" class="hidden" style="color:#8ea3c4;">Zalogowany</div>
-        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v45</span>
+        <span class="ver-tag" title="Wersja strony – jeśli widzisz starszy numer, odśwież stronę Ctrl+F5">v46</span>
         <button id="auth-btn" onclick="handleAuthClick()">Admin (Logowanie)</button>
     </div>
 </div>
@@ -914,11 +953,8 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         <div id="auto-panel" class="admin-only hidden card auto-panel"></div>
         <div class="wc-standings-label"><span id="wc-label-l"><b>Wyniki</b></span><span class="lbl-r">Punkty</span></div>
         <div id="results-table-wrapper"></div>
-        <div id="ko-lucky-losers-section" class="hidden" style="margin-top:30px;">
-            <h3>🎖️ TOP Lucky Losers</h3>
-            <table><thead><tr><th style="width:60px;">Poz.</th><th>Zawodnik</th><th>Nota (przegrana para)</th><th>Status</th></tr></thead>
-            <tbody id="ko-lucky-body"></tbody></table>
-        </div>
+        <div id="ko-lucky-losers-section" class="hidden ko-sec"></div>
+        <div id="ko-start-section" class="hidden ko-sec"></div>
     </div>
 
     <!-- PROFIL -->
@@ -2273,7 +2309,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
             const adv = document.getElementById('ko-advance-input');
             if(document.activeElement !== adv) adv.value = _compData.koAdvance || 30;
         } else koPanel.classList.add('hidden');
-        document.getElementById('ko-lucky-losers-section').classList.toggle('hidden', !(isKO && _compData.koPairs));
+        ['ko-lucky-losers-section','ko-start-section'].forEach(id => document.getElementById(id).classList.toggle('hidden', !(isKO && _compData.koPairs)));
     }
 
     function renderResultsNow() {
@@ -2322,6 +2358,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     function renderStandardResults(wrapper, rawData, qL, isKO, compData) {
         const ranked = viewRanks(rawData);
         const lt = ranked.length ? parseFloat(ranked[0].total)||0 : 0;
+        const ko = isKO ? koState(rawData, compData) : null, qSet = ko ? ko.q : liveQ(ranked, qL);
         const hasSer2 = activeType!=='kwali' && activeType!=='trening';
         const edit = isAdmin ? 'contenteditable="true"' : '';
         const startMap = buildStartMap(rawData);
@@ -2330,7 +2367,6 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         let html = `<table class="res-table"><thead><tr>
             <th class="col-rank">Poz.</th><th class="col-name">Zawodnik</th>
             ${isAdmin?'<th class="col-order" style="font-size:.65rem;">Kol.</th>':''}
-            ${isKO?'<th style="width:140px;">Para KO</th>':''}
             ${serHead(1)}${hasSer2?serHead(2):''}
             <th class="col-score th-strata">Strata</th><th class="col-total">Nota</th>
             ${isAdmin?'<th class="col-action-wide"></th>':''}
@@ -2339,12 +2375,11 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = (r.status || r._nj) ? '—' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
-            const qBadge = !r.status && (isKO ? r.koQ : r.rank<=qL) ? '<span class="q-badge">Q</span>' : '';
-            html += `<tr class="${posClass(r.rank)} ${r.status?'row-status':''}" style="${isKO ? getKORowStyle(r, compData) : ''}">
+            const qBadge = qSet.has(r.id) ? '<span class="q-badge">Q</span>' : '';
+            html += `<tr class="${posClass(r.rank)} ${r.status?'row-status':''}">
                 <td class="rank-cell">${rankTxt(r)}</td>
                 <td class="name-cell">${nameCell(r,'name','rl-'+r.id)}${qBadge}</td>
                 ${isAdmin ? orderCell(r, startMap[r.id]||'') : ''}
-                ${isKO ? `<td style="font-size:.8rem;">${buildKOBadge(r, compData)}</td>` : ''}
                 ${seriesCells(r,'s1','style1','gate1',lt,edit)}
                 ${hasSer2 ? seriesCells(r,'s2','style2','gate2',lt,edit) : ''}
                 <td class="strata-cell">${strata}</td>
@@ -2353,7 +2388,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
             </tr>`;
         });
         wrapper.innerHTML = html + '</tbody></table>';
-        if(isKO && compData.koPairs) renderKOLuckyLosers(ranked, compData);
+        if(isKO && compData.koPairs) renderKOSections(rawData, compData, ko);
     }
 
     // ============================================================
@@ -2361,6 +2396,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // ============================================================
     function renderMSLResults(wrapper, rawData, qL) {
         const ranked = viewRanks(rawData);
+        const qSet = liveQ(ranked, qL);
         const lt = ranked.length ? parseFloat(ranked[0].total)||0 : 0;
         const edit = isAdmin ? 'contenteditable="true"' : '';
         const startMap = buildStartMap(rawData);
@@ -2371,7 +2407,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = (r.status || r._nj) ? '—' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
-            const qBadge = !r.status && r.rank<=qL ? '<span class="q-badge">Q</span>' : '';
+            const qBadge = qSet.has(r.id) ? '<span class="q-badge">Q</span>' : '';
             let tds = '';
             [1,2,3,4].forEach(n => tds += seriesCells(r,'s'+n,'style'+n,'gate'+n,lt,edit));
             html += `<tr class="${posClass(r.rank)} ${r.status?'row-status':''}"><td class="rank-cell">${rankTxt(r)}</td><td class="name-cell">${nameCell(r,'name','rl-'+r.id)}${qBadge}</td>${isAdmin?orderCell(r,startMap[r.id]||''):''}${tds}<td class="strata-cell">${strata}</td><td class="total-cell">${totalTxt(r)}</td>${isAdmin?`<td class="act-cell">${statusSel(r)}${delBtn(r)}</td>`:''}</tr>`;
@@ -2433,6 +2469,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // ============================================================
     function renderTeamResults(wrapper, rawData, qL) {
         const ranked = viewRanks(rawData);
+        const qSet = liveQ(ranked, qL);
         const lt = ranked.length ? parseFloat(ranked[0].total)||0 : 0;
         const edit = isAdmin ? 'contenteditable="true"' : '';
         const startMap = buildStartMap(rawData);
@@ -2446,7 +2483,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         orderForView(ranked).forEach(r => {
             const ct = parseFloat(r.total)||0;
             const strata = (r.status || r._nj) ? '' : r.rank===1 ? "---" : (ct-lt).toFixed(1);
-            const qBadge = !r.status && r.rank<=qL ? '<span class="q-badge">Q</span>' : '';
+            const qBadge = qSet.has(r.id) ? '<span class="q-badge">Q</span>' : '';
             const nat = rowNation(r);
             const teamNameEl = isAdmin
                 ? `<span class="team-name" contenteditable="true" onblur="db.ref('wyniki/${activeCompId}/${q(r.id)}').update({teamName:this.innerText})">${esc(r.teamName||'Drużyna')}</span>`
@@ -2488,28 +2525,6 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // ============================================================
     // SYSTEM KO
     // ============================================================
-    function buildKOBadge(r, compData) {
-        if(!compData.koPairs) return '';
-        let badge = '';
-        Object.values(compData.koPairs||{}).forEach(pair => {
-            if(pair.aName===r.name) badge = `<span class="ko-badge">Para ${pair.n} vs ${esc(pair.bName||'?')}</span>`;
-            if(pair.bName===r.name) badge = `<span class="ko-badge">Para ${pair.n} vs ${esc(pair.aName||'?')}</span>`;
-        });
-        if(compData.koBye===r.name) badge = `<span class="ko-badge ko-bye-badge">BYE (auto-awans)</span>`;
-        return badge;
-    }
-
-    function getKORowStyle(r, compData) {
-        if(!compData.koPairs) return '';
-        const pairColors = ['#fff8e1','#e8f5e9','#fce4ec','#e3f2fd','#f3e5f5','#e0f2f1','#fff3e0','#e8eaf6'];
-        let style = '';
-        Object.values(compData.koPairs||{}).forEach((pair, idx) => {
-            if(pair.aName===r.name || pair.bName===r.name) style = `background:${pairColors[idx % pairColors.length]};`;
-        });
-        if(compData.koBye===r.name) style = 'background:#e8f5e9;';
-        return style;
-    }
-
     async function buildKOPairs() {
         if(!isAdmin) return;
         const kwaliId = document.getElementById('ko-kwali-select').value;
@@ -2557,36 +2572,82 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
         alert(msg);
     }
 
-    function renderKOLuckyLosers(ranked, compData) {
-        const advance = compData.koAdvance || 30;
-        const pairs = Object.values(compData.koPairs||{});
-        if(!pairs.length) return;
-        const winners = new Set(), losers = [];
-        pairs.forEach(pair => {
-            const rA = ranked.find(r=>r.name===pair.aName), rB = ranked.find(r=>r.name===pair.bName);
-            if(!rA||!rB) return;
-            const tA = parseFloat(rA.total)||0, tB = parseFloat(rB.total)||0;
-            if(tA>=tB) { winners.add(rA.name); losers.push({name:rB.name, total:tB, pairN:pair.n}); }
-            else { winners.add(rB.name); losers.push({name:rA.name, total:tA, pairN:pair.n}); }
+    // ---- awans na bieżąco: Q dostaje tylko ten, kogo nikt już nie wypchnie poza limit
+    // wynik 1. serii: {done, note}; done = wszystkie skoki 1. serii (drużyna: całego składu) są kompletne
+    function firstRound(rows) {
+        const defs = seriesDefs(activeType).filter(d => /^s1(_|$)/.test(d.d));
+        const nf = d => d === 's1' ? 'name' : d === 's1_b' ? 'name2' : 'name' + d.split('_')[1];
+        const live = liveRankingOn(), needStyle = live && rows.some(r => defs.some(d => parseFloat(r[d.st]) > 0)), out = {};
+        rows.forEach(r => {
+            const mine = defs.filter(d => r[nf(d.d)] && r[nf(d.d)] !== 'Wybierz...');
+            let note = 0; mine.forEach(d => note += jumpNote(r, d.d, d.st, d.g, _curCtx) || 0);
+            out[r.id] = {named:mine.length > 0, done:mine.length > 0 && mine.every(d => jumpComplete(r, d, needStyle)), note:Math.round(note*10)/10};
         });
-        if(compData.koBye) winners.add(compData.koBye);
-        const luckySpots = Math.max(0, advance - winners.size);
-        losers.sort((a,b)=>b.total-a.total);
-
-        document.getElementById('ko-lucky-body').innerHTML = losers.map((l,i) => {
-            const isQ = i < luckySpots;
-            return `<tr><td>${i+1}</td><td><b>${esc(l.name)}</b></td><td>${l.total.toFixed(1)}</td><td>${isQ?'<span class="q-badge">Q</span> <span style="color:green;font-weight:bold;">✓ Lucky Loser – awans</span>':'<span style="color:#999;">Odpadł</span>'}</td></tr>`;
-        }).join('');
+        return out;
+    }
+    // 1. seria zamknięta: ruszyła 2. seria albo konkurs był co najmniej dzień wcześniej (wtedy puste skoki już nie blokują Q)
+    function firstRoundOver(rows) {
+        if(rows.some(r => seriesDefs(activeType).some(d => /^s[2-9]/.test(d.d) && distVal(r[d.d]) !== null))) return true;
+        const p = parseDate(_compData.date); return !!p && Date.now() > new Date(p.y, p.mo - 1, p.d + 1, 6).getTime();
+    }
+    function liveQ(ranked, limit) {
+        if(!liveRankingOn()) return new Set(ranked.filter(r => !r.status && r.rank <= limit).map(r => r.id));
+        const act = ranked.filter(r => !r.status), F = firstRound(act), done = act.filter(r => F[r.id].done);
+        const wait = firstRoundOver(act) ? 0 : act.filter(r => F[r.id].named && !F[r.id].done).length;
+        return new Set(done.filter(r => done.filter(o => F[o.id].note > F[r.id].note).length + wait < limit).map(r => r.id));
+    }
+    // stan KO liczony wyłącznie z 1. serii
+    function koState(rows, c) {
+        const F = firstRound(rows), over = firstRoundOver(rows), by = n => rows.find(r => r.name === n), q = new Set(), win = new Set(), losers = [];
+        const open = [];
+        const pairs = Object.values(c.koPairs||{}).map(p => {
+            const a = by(p.aName), b = by(p.bName), okA = !!a && !a.status, okB = !!b && !b.status, dA = okA && F[a.id].done, dB = okB && F[b.id].done;
+            let w = null, l = null;
+            if(okA && !okB) w = a; else if(okB && !okA) w = b;
+            else if(okA && okB && (dA && dB || over && (dA || dB))) { w = !dB || dA && F[a.id].note >= F[b.id].note ? a : b; l = w === a ? b : a; }
+            if(w) win.add(w.id);
+            if(l && F[l.id].done) losers.push({r:l, note:F[l.id].note, n:p.n});
+            const x = {p, a, b, w, l}; if(okA && okB && !w) open.push({x, max: dA ? F[a.id].note : dB ? F[b.id].note : Infinity, jumped: dA ? a : dB ? b : null});
+            return x;
+        });
+        const bye = c.koBye ? by(c.koBye) : null; if(bye && !bye.status) win.add(bye.id);
+        win.forEach(id => q.add(id));
+        const spots = Math.max(0, (c.koAdvance||30) - win.size - open.length);
+        losers.sort((x,y) => y.note - x.note);
+        const lucky = new Set();
+        losers.forEach((l,i) => { l.q = i + open.filter(o => o.max >= l.note).length < spots; l.out = i >= spots; if(l.q) { q.add(l.r.id); lucky.add(l.r.id); } });
+        // skoczył, rywal jeszcze nie: Q, jeśli nawet po przegranej parze wchodzi jako lucky loser
+        open.forEach(o => { if(o.jumped && losers.filter(l => l.note >= o.max).length + open.filter(z => z !== o && z.max >= o.max).length < spots) q.add(o.jumped.id); });
+        return {F, q, win, lucky, losers, pairs, bye, spots, over, open:open.length};
+    }
+    let _koWriting = false;
+    function renderKOSections(rows, c, K) {
+        // lucky losers
+        document.getElementById('ko-lucky-losers-section').innerHTML = `<div class="ko-head"><span><b>Lucky losers</b> / miejsca: ${K.spots}</span><span class="lbl-r">1. seria</span></div>`
+            + (K.losers.length ? K.losers.map((l,i) => `<div class="ko-ll ${l.q ? 'in' : l.out ? 'out' : ''}"><span class="ko-nr">${i+1}</span><span class="ko-nm">${flagImg(nationOfName(l.r.name))}<b>${esc(l.r.name)}</b></span><span class="ko-st">${l.q ? '<span class="q-badge">Q</span> awans' : l.out ? 'odpada' : 'czeka'}</span><span class="ko-pt">${l.note.toFixed(1)}</span></div>`).join('')
+            : '<div class="ko-empty">Pojawią się po pierwszej rozstrzygniętej parze.</div>');
+        // lista startowa parami
+        const nr = buildStartMap(rows), ord = r => r ? nr[r.id] : 9999, seq = [...rows].sort((a,b) => ord(a) - ord(b));
+        const next = K.over ? null : seq.find(r => !r.status && r.name && r.name !== 'Wybierz...' && !K.F[r.id].done);
+        const side = (x, r, name, rank) => {
+            if(!r) return `<div class="ko-side out"><span class="ko-nr">–</span><span class="ko-nm"><b>${esc(name||'?')}</b></span></div>`;
+            const f = K.F[r.id], d = distVal(r.s1), st = r.status ? 'out' : x && x.w === r ? 'win' : K.lucky.has(r.id) ? 'lucky' : x && x.l === r ? 'out' : '';
+            const tag = r.status ? `<span class="status-badge">${esc(r.status)}</span>` : K.lucky.has(r.id) ? '<span class="ko-tag">LL</span>' : '';
+            return `<div class="ko-side ${st} ${r === next ? 'next' : ''}"><span class="ko-nr">${nr[r.id]}</span><span class="ko-nm">${flagImg(nationOfName(r.name))}<span><b>${esc(r.name)}</b>${bibIcon(r.name)}${K.q.has(r.id) ? '<span class="q-badge">Q</span>' : ''}${tag}<small>${r === next ? (rows.some(z => K.F[z.id].done) ? 'teraz skacze' : 'skacze pierwszy') : rank ? rank + '. w kwalifikacjach' : ''}</small></span></span><span class="ko-pt">${f.done && !r.status ? `${f.note.toFixed(1)}<small>${d === null ? '' : d + ' m'}</small>` : ''}</span></div>`;
+        };
+        const list = [...K.pairs].sort((x,y) => Math.min(ord(x.a), ord(x.b)) - Math.min(ord(y.a), ord(y.b)));
+        document.getElementById('ko-start-section').innerHTML = `<div class="ko-head"><span><b>Lista startowa</b> / pary KO</span><span class="lbl-r">${K.pairs.filter(x => x.w).length} z ${K.pairs.length} rozstrzygniętych</span></div>`
+            + list.map(x => {
+                const A = side(x, x.a, x.p.aName, x.p.aRank), B = side(x, x.b, x.p.bName, x.p.bRank);
+                return `<div class="ko-duel ${x.w ? 'done' : ''}">${ord(x.a) < ord(x.b) ? A : B}<div class="ko-vs"><small>para</small><b>${x.p.n}</b></div>${ord(x.a) < ord(x.b) ? B : A}</div>`;
+            }).join('')
+            + (c.koBye ? `<div class="ko-duel done bye">${side({w:K.bye}, K.bye, c.koBye, 1)}<div class="ko-vs"><b>BYE</b></div><div class="ko-side ko-free">Awans bez pary</div></div>` : '');
 
         // zapis Q tylko przez admina i tylko gdy coś się zmieniło (bez pętli zapisów)
-        if(!isAdmin) return;
-        const luckyNames = new Set(losers.slice(0, luckySpots).map(l => l.name));
+        if(!isAdmin || _koWriting) return;
         const updates = {};
-        ranked.forEach(r => {
-            const want = (winners.has(r.name) || luckyNames.has(r.name)) || null;
-            if((r.koQ || null) !== want) updates[`wyniki/${activeCompId}/${r.id}/koQ`] = want;
-        });
-        if(Object.keys(updates).length) db.ref().update(updates);
+        rows.forEach(r => { const want = K.q.has(r.id) || null; if((r.koQ || null) !== want) updates[`wyniki/${activeCompId}/${r.id}/koQ`] = want; });
+        if(Object.keys(updates).length) { _koWriting = true; try { db.ref().update(updates); } finally { _koWriting = false; } }
     }
 
     // ============================================================
@@ -2944,7 +3005,7 @@ tr.at-now:not(.pos-1):not(.pos-2):not(.pos-3) td{background:#eef5ff}
     // WYSZUKIWARKA (jedno okienko dla całej strony, budowane od zera po każdej zmianie tekstu)
     // Pole: <input class="search-input pk" data-kind="jumper|hill|record">
     // ============================================================
-    const PK_VER = 'v45';
+    const PK_VER = 'v46';
     const PK = {pop:null, inp:null, sig:'', sel:0, items:[]};
     function pkAll(inp) {
         const d = inp.dataset;
